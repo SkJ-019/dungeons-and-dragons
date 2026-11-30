@@ -38,7 +38,7 @@ export function TableView({ d, act, portrait, busy, error, now }: { d: TableData
           {me.day_done ? (
             <>
               <span>{friend ? `Waiting for ${friend.name}` : "Day finished"}</span>
-              {waiting && friend && <button className="btn quiet small" disabled={busy || now < waiting} title={now < waiting ? `Available ${new Date(waiting).toLocaleString()}` : undefined} onClick={() => act({ type: "catch_up", campaign: d.campaign.id })}>Move on without them</button>}
+              {waiting && friend && <button className="btn quiet small" disabled={busy || now < waiting} title={now < waiting ? `Available ${new Date(waiting).toLocaleString()}` : undefined} onClick={() => act({ type: "catch_up", campaign: d.campaign.id })}>Move on</button>}
             </>
           ) : !me.dead && <button className="btn quiet small" disabled={busy || locked} onClick={() => { if (confirm("End your day here? You can still talk this evening, but nothing new starts until the next day.")) act({ type: "end_day", campaign: d.campaign.id }); }}>End my day</button>}
         </div>
@@ -50,13 +50,14 @@ export function TableView({ d, act, portrait, busy, error, now }: { d: TableData
         ) : scene ? <SceneView key={scene.id} {...{ d, act, busy, error, now, scene, me, stint: stint!, locked }} /> : <NoScene {...{ d, act, busy, error, me, friend }} />}
       </main>
 
+      {open && <button className="scrim" aria-label="Close panel" onClick={() => setOpen(false)} />}
       <aside className={`side ${open ? "" : "closed"}`}>
         <div className="tabs" role="tablist">
-          {TAB_NAMES.map((t) => <button key={t} role="tab" aria-selected={tab === t} aria-expanded={open} onClick={() => { setOpen(tab !== t || !open); setTab(t); }}>{t === "Friend" ? friend?.name ?? "Friend" : t}</button>)}
+          {TAB_NAMES.map((t) => <button key={t} role="tab" className={t === "Friend" ? "friend" : undefined} aria-selected={tab === t} aria-expanded={open} onClick={() => { setOpen(tab !== t || !open); setTab(t); }}>{t === "Friend" ? friend?.name ?? "Friend" : t}</button>)}
         </div>
         <div className="panel" role="tabpanel">
           {tab === "Sheet" && <>
-            {ready && <button className="btn" disabled={busy || locked} onClick={() => setLeveling(true)}>Level up to {me.level + 1}</button>}
+            {ready && <button className="btn" disabled={busy || locked} onClick={() => { setLeveling(true); setOpen(false); }}>Level up to {me.level + 1}</button>}
             <Portrait c={me} color={color(me)} size="full" />
             <Sheet c={me} items={d.items} mine onEquip={(i, on) => act({ type: "equip", item: i.id, equipped: on })} />
             <label className="link upload">{me.portrait ? "Change portrait" : "Add a portrait"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) portrait(f); e.target.value = ""; }} /></label>
@@ -113,7 +114,7 @@ function SceneView({ d, act, busy, error, now, scene, me, stint, locked }: { d: 
             <>
               <textarea className="input" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={key} maxLength={4000} placeholder={`What does ${me.name} do or say?`} aria-label="Your action" disabled={running || me.dead} />
               <div className="row between">
-                <span className="sys">{me.day_done ? "Your day is over, so this is quiet evening time." : "Ctrl + Enter to send"}</span>
+                <span className={`sys ${me.day_done ? "evening" : "kbd"}`}>{me.day_done ? "Your day is over, so this is quiet evening time." : "Ctrl + Enter to send"}</span>
                 <span className="row">
                   {others.length > 0 && <button className="btn quiet" disabled={busy || running || me.dead} onClick={() => act({ type: "pass", scene: scene.id })}>Hold back</button>}
                   <button className="btn" disabled={busy || running || me.dead || !draft.trim()} onClick={say}>Act</button>

@@ -26,12 +26,15 @@ export function DayArc({ day, people }: { day: number; people: { id: string; nam
           const close = people.some((o, j) => j < i && Math.abs(at(o.done ? 1439 : o.minute).x - q.x) < 110);
           const touching = !p.done && people.some((o, j) => j !== i && !o.done && Math.abs(at(o.minute).x - q.x) < 22);
           const dx = p.done ? -18 - i * 18 : touching ? (i % 2 ? 11 : -11) : 0;
+          const x = q.x + dx, name = p.name.length > 12 ? `${p.name.slice(0, 11)}…` : p.name;
+          // Keep labels inside the header when a lantern is near either end.
+          const anchor = p.done || x > 640 ? "end" : x < 120 ? "start" : "middle";
           return (
-            <g key={p.id} className="lamp" style={{ transform: `translate(${q.x + dx}px, ${q.y}px)` }}>
+            <g key={p.id} className="lamp" style={{ transform: `translate(${x}px, ${q.y}px)` }}>
               <circle r="15" fill={LANTERNS[i % 2]} opacity=".25" />
               <circle r="8" fill={LANTERNS[i % 2]} />
-              <text y={p.done ? -20 - i * 16 : close ? -20 : 32} textAnchor={p.done ? "end" : "middle"} x={p.done ? -14 : 0} style={{ fill: LANTERNS[i % 2] }}>
-                {p.name}{p.done ? "" : `, ${formatTime(p.minute)}`}
+              <text y={p.done ? -20 - i * 16 : close ? -20 : 32} textAnchor={anchor} x={p.done ? -14 : anchor === "start" ? -8 : anchor === "end" ? 8 : 0} style={{ fill: LANTERNS[i % 2] }}>
+                {name}{p.done ? "" : `, ${formatTime(p.minute)}`}
               </text>
             </g>
           );
