@@ -1,0 +1,882 @@
+{
+ "creatures": [
+  {
+   "slug": "dew-slime",
+   "name": "dew slime",
+   "cr": 0,
+   "habitat": "meadow, forest, caves, wells",
+   "ac": 7,
+   "hp": 5,
+   "base": "gray-ooze",
+   "look": "A wobbling clear blob the size of a bucket, with whatever it ate last drifting inside.",
+   "actions": [
+    {
+     "name": "Splash",
+     "desc": "melee +2, 1d4 acid"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d2",
+     "name": "slime jelly",
+     "cp": 15
+    }
+   ]
+  },
+  {
+   "slug": "field-gnasher",
+   "name": "field gnasher",
+   "cr": 0.125,
+   "habitat": "farmland, meadow",
+   "ac": 12,
+   "hp": 7,
+   "base": "giant-rat",
+   "look": "A terrier-sized striped vole with orange chisel teeth.",
+   "actions": [
+    {
+     "name": "Gnaw",
+     "desc": "melee +4, 1d4+2 piercing"
+    },
+    {
+     "name": "Scatter",
+     "desc": "Disengages as a bonus action when an ally drops"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "striped pelt",
+     "cp": 20
+    },
+    {
+     "dice": "1d2",
+     "name": "vole meat",
+     "cp": 5
+    }
+   ]
+  },
+  {
+   "slug": "burrbug",
+   "name": "burrbug",
+   "cr": 0.125,
+   "habitat": "meadow, farmland",
+   "ac": 14,
+   "hp": 6,
+   "base": "giant-fire-beetle",
+   "look": "A cat-sized beetle covered in hooked burrs that stick to everything.",
+   "actions": [
+    {
+     "name": "Cling",
+     "desc": "melee +3, 1d4+1 piercing and it attaches, dealing 1 each turn until pulled off (DC 10 Strength)"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d3",
+     "name": "chitin plate",
+     "cp": 15
+    }
+   ]
+  },
+  {
+   "slug": "scythewing",
+   "name": "scythewing",
+   "cr": 0.25,
+   "habitat": "meadow, hills",
+   "ac": 13,
+   "hp": 11,
+   "base": "giant-wolf-spider",
+   "look": "A dog-sized green grasshopper with bladed forelegs.",
+   "actions": [
+    {
+     "name": "Scythe",
+     "desc": "melee +5, 1d6+3 slashing"
+    },
+    {
+     "name": "Leap",
+     "desc": "jumps 30 ft without provoking"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d2",
+     "name": "leg blade",
+     "cp": 60
+    },
+    {
+     "dice": "1d2",
+     "name": "chitin plate",
+     "cp": 15
+    }
+   ]
+  },
+  {
+   "slug": "ploughback",
+   "name": "ploughback boar",
+   "cr": 0.5,
+   "habitat": "farmland, forest",
+   "ac": 12,
+   "hp": 22,
+   "base": "boar",
+   "look": "A huge bristled boar whose shovel tusks turn earth like a plough.",
+   "actions": [
+    {
+     "name": "Tusk",
+     "desc": "melee +4, 2d4+2 slashing, prone if it moved 20 ft first (DC 12 Strength)"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d4",
+     "name": "boar meat",
+     "cp": 25
+    },
+    {
+     "dice": "1",
+     "name": "shovel tusk",
+     "cp": 100
+    }
+   ]
+  },
+  {
+   "slug": "mosswolf",
+   "name": "mosswolf",
+   "cr": 0.25,
+   "habitat": "forest, hills",
+   "ac": 12,
+   "hp": 13,
+   "base": "wolf",
+   "look": "A lean grey wolf with moss growing thick along its spine.",
+   "actions": [
+    {
+     "name": "Bite",
+     "desc": "melee +4, 1d6+2 piercing, advantage if a packmate is within 5 ft of the target"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "mossy pelt",
+     "cp": 100
+    },
+    {
+     "dice": "1",
+     "name": "wolf fang set",
+     "cp": 20
+    }
+   ]
+  },
+  {
+   "slug": "capling",
+   "name": "capling",
+   "cr": 0,
+   "habitat": "forest, caves",
+   "ac": 8,
+   "hp": 4,
+   "base": "shrieker-fungus",
+   "look": "A knee-high mushroom that waddles on stubby roots and bows to strangers.",
+   "actions": [
+    {
+     "name": "Puff",
+     "desc": "one creature within 5 ft coughs, no damage, DC 9 Con or disadvantage on its next attack"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d3",
+     "name": "fresh cap",
+     "cp": 10
+    }
+   ]
+  },
+  {
+   "slug": "cone-imp",
+   "name": "cone imp",
+   "cr": 0.125,
+   "habitat": "pine forest",
+   "ac": 13,
+   "hp": 6,
+   "base": "awakened-shrub",
+   "look": "A fist-faced pinecone with twig limbs and a throwing arm.",
+   "actions": [
+    {
+     "name": "Pelt",
+     "desc": "ranged +4, 30 ft, 1d4+2 piercing"
+    },
+    {
+     "name": "Sap Burst",
+     "desc": "when killed, the killer's weapon sticks until cleaned"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d2",
+     "name": "amber resin",
+     "cp": 30
+    }
+   ]
+  },
+  {
+   "slug": "loom-spider",
+   "name": "loom spider",
+   "cr": 0.25,
+   "habitat": "forest, ruins",
+   "ac": 13,
+   "hp": 11,
+   "base": "giant-wolf-spider",
+   "look": "A copper spider the size of a dinner table that weaves patterns into its webs.",
+   "actions": [
+    {
+     "name": "Bite",
+     "desc": "melee +4, 1d6+2 piercing plus 1d4 poison"
+    },
+    {
+     "name": "Web (Recharge 5-6)",
+     "desc": "30 ft, DC 11 Dex or restrained"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d2",
+     "name": "loom silk",
+     "cp": 100
+    },
+    {
+     "dice": "1",
+     "name": "venom sac",
+     "cp": 50
+    }
+   ]
+  },
+  {
+   "slug": "thorn-stag",
+   "name": "thorn stag",
+   "cr": 0.5,
+   "habitat": "old forest",
+   "ac": 13,
+   "hp": 22,
+   "base": "elk",
+   "look": "A dark stag whose antlers are living briar, red with berries in autumn.",
+   "actions": [
+    {
+     "name": "Briar Antlers",
+     "desc": "melee +5, 1d8+3 piercing"
+    },
+    {
+     "name": "Charge",
+     "desc": "+2d4 if it moved 20 ft"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "briar antler pair",
+     "cp": 300
+    },
+    {
+     "dice": "1d4",
+     "name": "venison",
+     "cp": 30
+    }
+   ]
+  },
+  {
+   "slug": "barkbear",
+   "name": "barkbear",
+   "cr": 1,
+   "habitat": "old forest, hills",
+   "ac": 13,
+   "hp": 32,
+   "base": "brown-bear",
+   "look": "A bear with plates of bark for hide and a beehive growing on one shoulder.",
+   "actions": [
+    {
+     "name": "Maul",
+     "desc": "two attacks, melee +5, 1d8+3 slashing"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "bark hide",
+     "cp": 400
+    },
+    {
+     "dice": "1d2",
+     "name": "wild honey",
+     "cp": 100
+    },
+    {
+     "dice": "1d4",
+     "name": "bear fat",
+     "cp": 25
+    }
+   ]
+  },
+  {
+   "slug": "bog-leech",
+   "name": "bog leech",
+   "cr": 0,
+   "habitat": "marsh, river",
+   "ac": 9,
+   "hp": 4,
+   "base": "swarm-of-insects",
+   "look": "An arm-long leech with a pale ring of teeth.",
+   "actions": [
+    {
+     "name": "Latch",
+     "desc": "melee +2, 1d4 piercing and attaches"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "leech gland",
+     "cp": 15
+    }
+   ]
+  },
+  {
+   "slug": "reed-snapper",
+   "name": "reed snapper",
+   "cr": 0.25,
+   "habitat": "marsh, river",
+   "ac": 16,
+   "hp": 16,
+   "base": "giant-crab",
+   "look": "A table-wide turtle that disguises itself as a reed bed.",
+   "actions": [
+    {
+     "name": "Snap",
+     "desc": "melee +4, 1d8+2 piercing"
+    },
+    {
+     "name": "Withdraw",
+     "desc": "AC 19 until its next turn"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "snapper shell",
+     "cp": 200
+    },
+    {
+     "dice": "1d2",
+     "name": "turtle meat",
+     "cp": 20
+    }
+   ]
+  },
+  {
+   "slug": "lamp-eel",
+   "name": "lamp eel",
+   "cr": 0.25,
+   "habitat": "marsh, lake, coast",
+   "ac": 12,
+   "hp": 13,
+   "base": "giant-venomous-snake",
+   "look": "A long black eel with a soft yellow light at its throat.",
+   "actions": [
+    {
+     "name": "Jolt",
+     "desc": "melee +4, 1d6 lightning, doubled against targets in water"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "lamp gland",
+     "cp": 200
+    },
+    {
+     "dice": "1",
+     "name": "eel meat",
+     "cp": 20
+    }
+   ]
+  },
+  {
+   "slug": "bellows-toad",
+   "name": "bellows toad",
+   "cr": 0.5,
+   "habitat": "marsh",
+   "ac": 11,
+   "hp": 20,
+   "base": "giant-toad",
+   "look": "A cow-sized toad that inflates until its skin shows the sky through it.",
+   "actions": [
+    {
+     "name": "Tongue",
+     "desc": "reach 15 ft, +4, 1d6+2 bludgeoning and pulled 10 ft"
+    },
+    {
+     "name": "Bellow (Recharge 5-6)",
+     "desc": "15-ft cone, DC 11 Strength or pushed 10 ft and prone"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "bellows skin",
+     "cp": 250
+    },
+    {
+     "dice": "1d2",
+     "name": "toad oil",
+     "cp": 50
+    }
+   ]
+  },
+  {
+   "slug": "pebble-crab",
+   "name": "pebble crab",
+   "cr": 0.125,
+   "habitat": "hills, riverbank, caves",
+   "ac": 15,
+   "hp": 6,
+   "base": "giant-crab",
+   "look": "A crab that looks exactly like a rock until you sit on it.",
+   "actions": [
+    {
+     "name": "Pinch",
+     "desc": "melee +3, 1d4+1 bludgeoning"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d2",
+     "name": "gem chip",
+     "cp": 50
+    },
+    {
+     "dice": "1",
+     "name": "crab meat",
+     "cp": 5
+    }
+   ]
+  },
+  {
+   "slug": "ore-tick",
+   "name": "ore tick",
+   "cr": 0.125,
+   "habitat": "caves, mines, ruins",
+   "ac": 13,
+   "hp": 5,
+   "base": "giant-fire-beetle",
+   "look": "A coin-sized silver tick that swells to the size of a fist when it finds metal.",
+   "actions": [
+    {
+     "name": "Bite",
+     "desc": "melee +3, 1d4 piercing"
+    },
+    {
+     "name": "Taste Iron",
+     "desc": "metal armor it bites is scratched, no lasting harm"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d3",
+     "name": "iron nugget",
+     "cp": 30
+    }
+   ]
+  },
+  {
+   "slug": "cave-screecher",
+   "name": "cave screecher",
+   "cr": 0.125,
+   "habitat": "caves, ruins",
+   "ac": 13,
+   "hp": 5,
+   "base": "giant-bat",
+   "look": "A hairless bat with ears like sails.",
+   "actions": [
+    {
+     "name": "Bite",
+     "desc": "melee +4, 1d4+2 piercing"
+    },
+    {
+     "name": "Screech (1/day)",
+     "desc": "10 ft, DC 10 Con or deafened 1 minute"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "ear membrane",
+     "cp": 30
+    }
+   ]
+  },
+  {
+   "slug": "glasswing",
+   "name": "glasswing moth",
+   "cr": 0.25,
+   "habitat": "caves, old forest",
+   "ac": 13,
+   "hp": 9,
+   "base": "giant-bat",
+   "look": "A broad, perfectly transparent moth seen only by the shimmer of its dust.",
+   "actions": [
+    {
+     "name": "Dust",
+     "desc": "10-ft cone, DC 11 Con or blinded until the end of its next turn"
+    },
+    {
+     "name": "Brush",
+     "desc": "melee +4, 1d4 poison"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d2",
+     "name": "glass dust",
+     "cp": 150
+    }
+   ]
+  },
+  {
+   "slug": "stone-badger",
+   "name": "stone badger",
+   "cr": 0.5,
+   "habitat": "hills, mines",
+   "ac": 14,
+   "hp": 19,
+   "base": "giant-badger",
+   "look": "A low grey badger with granite claws, always angry, usually right.",
+   "actions": [
+    {
+     "name": "Claws",
+     "desc": "two attacks, melee +4, 1d6+2 slashing"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d4",
+     "name": "granite claw",
+     "cp": 50
+    },
+    {
+     "dice": "1",
+     "name": "badger pelt",
+     "cp": 80
+    }
+   ]
+  },
+  {
+   "slug": "bone-rat",
+   "name": "bone rat",
+   "cr": 0.125,
+   "habitat": "ruins, graveyards, sewers",
+   "ac": 13,
+   "hp": 5,
+   "base": "giant-rat",
+   "look": "A rat's skeleton wearing a scrap of its own fur.",
+   "actions": [
+    {
+     "name": "Bite",
+     "desc": "melee +4, 1d4+2 piercing"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "bone dust",
+     "cp": 15
+    }
+   ]
+  },
+  {
+   "slug": "candle-wisp",
+   "name": "candle wisp",
+   "cr": 0.125,
+   "habitat": "ruins, graveyards, chapels",
+   "ac": 14,
+   "hp": 4,
+   "base": "magmin",
+   "look": "A hovering flame with no candle under it.",
+   "actions": [
+    {
+     "name": "Lick",
+     "desc": "melee +4, 1d4+1 fire, lights loose cloth"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "ever-ash",
+     "cp": 100
+    }
+   ]
+  },
+  {
+   "slug": "mimicling",
+   "name": "mimicling",
+   "cr": 0.25,
+   "habitat": "ruins, cellars, shops",
+   "ac": 12,
+   "hp": 14,
+   "base": "mimic",
+   "look": "A young mimic pretending, not very well, to be a small useful object.",
+   "actions": [
+    {
+     "name": "Chomp",
+     "desc": "melee +4, 1d6+2 piercing and adheres (DC 11 to pull free)"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "mimic glue",
+     "cp": 200
+    }
+   ]
+  },
+  {
+   "slug": "rag-shade",
+   "name": "rag shade",
+   "cr": 0.5,
+   "habitat": "ruins, abandoned homes",
+   "ac": 12,
+   "hp": 18,
+   "base": "shadow",
+   "look": "A grown person's worth of old clothes, moving as if remembering how.",
+   "actions": [
+    {
+     "name": "Smother",
+     "desc": "melee +4, 1d6+2 cold, DC 11 Con or speed halved for a turn"
+    },
+    {
+     "name": "Threadbare",
+     "desc": "resists nonmagical weapon damage except fire"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d2",
+     "name": "shade cloth",
+     "cp": 150
+    }
+   ]
+  },
+  {
+   "slug": "saltjack",
+   "name": "saltjack crab",
+   "cr": 0.125,
+   "habitat": "coast",
+   "ac": 15,
+   "hp": 7,
+   "base": "giant-crab",
+   "look": "A wide blue crab crusted in salt crystals.",
+   "actions": [
+    {
+     "name": "Claw",
+     "desc": "melee +3, 1d6+1 bludgeoning"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d3",
+     "name": "salt crystal",
+     "cp": 15
+    },
+    {
+     "dice": "1d2",
+     "name": "crab meat",
+     "cp": 5
+    }
+   ]
+  },
+  {
+   "slug": "brine-gull",
+   "name": "brine gull",
+   "cr": 0,
+   "habitat": "coast, harbor",
+   "ac": 12,
+   "hp": 3,
+   "base": "hawk",
+   "look": "A goose-sized gull with no fear and no manners.",
+   "actions": [
+    {
+     "name": "Peck",
+     "desc": "melee +3, 1 piercing"
+    },
+    {
+     "name": "Steal",
+     "desc": "takes one held food item (DC 11 Dex)"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d4",
+     "name": "gull feather",
+     "cp": 2
+    }
+   ]
+  },
+  {
+   "slug": "alpha-mosswolf",
+   "name": "mosswolf elder",
+   "cr": 1,
+   "habitat": "forest, hills",
+   "ac": 14,
+   "hp": 34,
+   "base": "dire-wolf",
+   "look": "A pony-sized mosswolf with a sapling rooted between its shoulders.",
+   "actions": [
+    {
+     "name": "Bite",
+     "desc": "melee +5, 1d10+3 piercing, DC 13 Strength or prone"
+    },
+    {
+     "name": "Howl (1/day)",
+     "desc": "packmates within 60 ft gain 5 temporary HP"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1",
+     "name": "elder pelt",
+     "cp": 600
+    },
+    {
+     "dice": "1",
+     "name": "heartwood splinter",
+     "cp": 500
+    }
+   ]
+  },
+  {
+   "slug": "burrbug-queen",
+   "name": "burrbug queen",
+   "cr": 1,
+   "habitat": "meadow, farmland",
+   "ac": 15,
+   "hp": 39,
+   "base": "giant-wasp",
+   "look": "A beetle the size of a cart, dragging a train of eggs.",
+   "actions": [
+    {
+     "name": "Mandible",
+     "desc": "two attacks, melee +5, 1d8+3 piercing"
+    },
+    {
+     "name": "Hatch (Recharge 6)",
+     "desc": "1d4 burrbugs appear"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d6",
+     "name": "chitin plate",
+     "cp": 15
+    },
+    {
+     "dice": "1",
+     "name": "queen plate",
+     "cp": 600
+    }
+   ]
+  },
+  {
+   "slug": "slime-mother",
+   "name": "slime mother",
+   "cr": 2,
+   "habitat": "caves, wells, marsh",
+   "ac": 8,
+   "hp": 60,
+   "base": "ochre-jelly",
+   "look": "A pond that gets up.",
+   "actions": [
+    {
+     "name": "Engulf",
+     "desc": "melee +5, 2d6+2 acid, DC 12 Dex or grappled and taking 1d6 acid each turn"
+    },
+    {
+     "name": "Divide",
+     "desc": "the first time it drops below half HP, two dew slimes split off"
+    }
+   ],
+   "harvest": [
+    {
+     "dice": "1d6",
+     "name": "slime jelly",
+     "cp": 15
+    },
+    {
+     "dice": "1",
+     "name": "slime core",
+     "cp": 1500
+    }
+   ]
+  }
+ ],
+ "art": {
+  "spindle-hare": [
+   {
+    "dice": "1",
+    "name": "spiral horn",
+    "cp": 50
+   },
+   {
+    "dice": "1",
+    "name": "hare pelt",
+    "cp": 20
+   },
+   {
+    "dice": "1",
+    "name": "hare meat",
+    "cp": 5
+   }
+  ],
+  "stiltback": [
+   {
+    "dice": "1d4",
+    "name": "stiltback plume",
+    "cp": 100
+   }
+  ],
+  "fernmother": [
+   {
+    "dice": "1",
+    "name": "spoiled frond",
+    "cp": 2
+   }
+  ],
+  "eaves-gryph": [
+   {
+    "dice": "1d4",
+    "name": "throat feather",
+    "cp": 100
+   }
+  ],
+  "lionsmaw": [
+   {
+    "dice": "2d4",
+    "name": "lionsmaw fang",
+    "cp": 100
+   },
+   {
+    "dice": "1",
+    "name": "root milk",
+    "cp": 500
+   }
+  ],
+  "berrymouse": [
+   {
+    "dice": "1",
+    "name": "crushed berry",
+    "cp": 1
+   }
+  ],
+  "pocketfoot": [
+   {
+    "dice": "1",
+    "name": "soft tail fur",
+    "cp": 5
+   }
+  ]
+ }
+}

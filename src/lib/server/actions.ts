@@ -2,7 +2,8 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { buildCharacter, CharacterInput } from "../engine/character";
-import { rollDice } from "../engine/dice";
+import { applyLevel, LevelInput } from "../engine/levelup";
+import { cryptoRng, rollDice } from "../engine/dice";
 import { EQUIPMENT } from "../engine/srd";
 import { LAST_MINUTE } from "../engine/turn";
 import type { Campaign, Character, Item, Scene, SceneMember } from "../engine/types";
@@ -28,6 +29,10 @@ export const Action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("catch_up"), campaign: id }),
   z.object({ type: z.literal("ooc"), campaign: id, body: z.string().trim().min(1).max(1000) }),
   z.object({ type: z.literal("seen"), campaign: id }),
+  z.object({ type: z.literal("level_up"), campaign: id, picks: LevelInput }),
+  z.object({ type: z.literal("retire"), campaign: id }),
+  z.object({ type: z.literal("edit_campaign"), campaign: id, name: z.string().trim().min(1, "Name the campaign.").max(60), premise: z.string().trim().max(1500) }),
+  z.object({ type: z.literal("delete_campaign"), campaign: id, confirm: z.string() }),
 ]);
 export type Action = z.infer<typeof Action>;
 
@@ -38,7 +43,7 @@ async function campaignFor(db: Db, user: string, cid: string): Promise<Campaign>
   return c;
 }
 async function myCharacter(db: Db, user: string, cid: string): Promise<Character> {
-  const { data } = await db.from("characters").select("*").eq("campaign_id", cid).eq("owner_id", user).maybeSingle();
+  const { data } = await db.from("characters").select("*").eq("campaign_id", cid).eq("owner_id", user).eq("retired", false).maybeSingle();
   if (!data) throw new HttpError(400, "Create your character first.");
   return data as Character;
 }
@@ -85,7 +90,7 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
     }
     case "create_character": {
       const c = await campaignFor(db, user, a.campaign);
-      const mine = await db.from("characters").select("id,dead").eq("campaign_id", c.id).eq("owner_id", user).maybeSingle();
+      const mine = await db.from("characters").select("id,dead").eq("campaign_id", c.id).eq("owner_id", user).eq("retired", false).maybeSingle();
       if (mine.data) throw new HttpError(409, "You already have a character here.");
       const names = must(await db.from("characters").select("name").eq("campaign_id", c.id)) as { name: string }[];
       if (names.some((n) => n.name.toLowerCase() === a.input.name.toLowerCase())) throw new HttpError(409, "Someone here already uses that name.");
@@ -234,6 +239,41 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
     case "ooc": {
       const c = await campaignFor(db, user, a.campaign);
       must(await db.from("ooc_messages").insert({ campaign_id: c.id, user_id: user, body: a.body }).select("id"));
+      return { ok: true };
+    }
+    case "level_up": {
+      const c = await campaignFor(db, user, a.campaign); unlocked(c);
+      const me = await myCharacter(db, user, c.id); alive(me);
+      let result;
+      try { result = applyLevel(me, a.picks, cryptoRng); } catch (e) { throw new HttpError(400, (e as { issues?: unknown }).issues ? "Some choices are incomplete." : (e as Error).message); }
+      const { hpGain, ...fields } = result;
+      // Guarded by the old level, so a double click can't level twice.
+      const done = must(await db.from("characters").update(fields).eq("id", me.id).eq("level", me.level).select("id"));
+      if (!done.length) throw new HttpError(409, "You've already leveled up.");
+      const sid = await activeScene(db, me);
+      if (sid) must(await db.from("messages").insert({ scene_id: sid, campaign_id: c.id, kind: "system", character_id: me.id, body: `${me.name} reaches level ${fields.level}.` }).select("id"));
+      return { ok: true, hpGain };
+    }
+    case "retire": {
+      const c = await campaignFor(db, user, a.campaign); unlocked(c);
+      const me = await myCharacter(db, user, c.id);
+      if (!me.dead) throw new HttpError(400, "You can only replace a character who has died.");
+      const sid = await activeScene(db, me);
+      if (sid) { must(await db.from("scene_members").update({ left_at: new Date().toISOString() }).eq("character_id", me.id).is("left_at", null).select("id")); await closeIfEmpty(db, sid); }
+      must(await db.from("characters").update({ retired: true }).eq("id", me.id).select("id"));
+      return { ok: true };
+    }
+    case "edit_campaign": {
+      const c = await campaignFor(db, user, a.campaign);
+      if (c.created_by !== user) throw new HttpError(403, "Only the person who started the campaign can edit it.");
+      must(await db.from("campaigns").update({ name: a.name, premise: a.premise }).eq("id", c.id).select("id"));
+      return { ok: true };
+    }
+    case "delete_campaign": {
+      const c = await campaignFor(db, user, a.campaign);
+      if (c.created_by !== user) throw new HttpError(403, "Only the person who started the campaign can delete it.");
+      if (a.confirm.trim() !== c.name) throw new HttpError(400, "Type the campaign's name exactly to delete it.");
+      must(await db.from("campaigns").delete().eq("id", c.id).select("id"));
       return { ok: true };
     }
     case "seen": {

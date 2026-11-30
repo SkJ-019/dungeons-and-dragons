@@ -1,5 +1,6 @@
 import { formatTime } from "../engine/character";
-import { type GameState, sheetForDm } from "../engine/turn";
+import { actionsOf, type GameState, sheetForDm } from "../engine/turn";
+import { castFor, CREATURES } from "../engine/world";
 import type { Character } from "../engine/types";
 
 export const DM_RULES = `You are the Dungeon Master of a long-running fifth-edition fantasy campaign (2024 rules) for two friends. You narrate, play every NPC and simulate the world. Code owns the facts: dice, hit points, inventory, money, time. You change them only through tools.
@@ -26,6 +27,8 @@ The players see the dice in the interface, so don't repeat numbers in the prose.
 BOOKKEEPING
 - advance_time whenever time passes: a conversation is about 10 minutes, searching a room 10, a walk across town 20.
 - save_npc for anyone named or likely to return, with a private motive in secret. Reuse saved NPCs exactly as recorded.
+- If ART LIBRARY has a fitting face, pass its slug as art in save_npc, then show_npc when the characters first see them. 'specific' entries are established characters: bring one in only when it suits the place, the story and the characters' level, then play them exactly as recorded. 'pool' entries are kinds of creature or generic faces that live in this world: use them freely and often as local wildlife, pests, mounts and passers-by, always by the listed name and look, saving each individual under its own name ('spindle hare 1'). Never force one in. People with pictures are the important figures of this world; give them weight and keep them consistent. Everyone else is faceless: when you need a minor person, prefer someone from PEOPLE YOU CAN USE over inventing a name, if their job fits the place.
+- For wildlife, pests, hunting and odd jobs use COMMON CREATURES (as srd in save_npc) that fit the habitat, plus rulebook creatures. Save each individual before a fight ('burrbug 1', 'burrbug 2'). Two new characters can handle a total CR of about 1/2 at level 1 and 1 to 2 at level 3; add more for a hard fight. Defeating a creature awards XP automatically, so never award_xp for a kill; use award_xp for quests, clever solutions and peaceful outcomes. When players take parts from a kill, use harvest. Heavy hunting in one spot thins the creatures out for days, and prices drop if the market is flooded.
 - record_fact for anything that must stay true: deaths, deals, promises, places and distances, prices agreed, secrets.
 - write_journal for each character who learns of an important person, place, quest or clue, and only what they perceived.
 - If a tool returns an error, the thing did not happen. Correct it or narrate accordingly.
@@ -59,7 +62,11 @@ export interface PromptContext {
 
 /** Everything the DM needs to know right now. */
 export function stateBlock({ state: s, facts, others, summaries }: PromptContext): string {
-  const npcs = s.npcs.map((n) => `- ${n.name}${n.dead ? " (dead)" : ""}: ${n.description} | attitude: ${n.attitude || "?"} | at: ${n.location || "?"} | AC ${n.ac}, HP ${n.hp}/${n.max_hp}${n.conditions.length ? `, ${n.conditions.join(", ")}` : ""}${n.secret ? ` | SECRET: ${n.secret}` : ""}`);
+  // Full actions only for the few most recent, so the context stays small.
+  const acts = (n: GameState["npcs"][number], k: number) => { const a = k < 8 ? actionsOf(n, s.art) : []; return a.length ? ` | ACTIONS: ${a.map((x) => `${x.name}: ${x.desc}`).join(" / ")}` : ""; };
+  const npcs = s.npcs.map((n, k) => `- ${n.name}${n.dead ? " (dead)" : ""}: ${n.description} | attitude: ${n.attitude || "?"} | at: ${n.location || "?"} | AC ${n.ac}, HP ${n.hp}/${n.max_hp}${n.conditions.length ? `, ${n.conditions.join(", ")}` : ""}${n.secret ? ` | SECRET: ${n.secret}` : ""}${acts(n, k)}`);
+  const taken = new Set([...(s.usedArt ?? []), ...s.npcs.map((n) => n.art_id)]);
+  const art = (s.art ?? []).filter((a) => a.mode === "pool" || !taken.has(a.id)).map((a) => (a.mode === "specific" ? `- ${a.slug} (specific ${a.kind}${a.cr != null ? `, CR ${a.cr}` : ""}): ${a.name}. ${a.hook}` : `- ${a.slug} (pool ${a.kind}): ${a.name}. ${a.hook} [${a.tags.join(", ")}]`));
   const now = s.scene.minute;
   const factLines = facts.map((f) => `- [day ${f.day}, ${formatTime(f.minute)}${f.day > s.scene.day || (f.day === s.scene.day && f.minute > now) ? ", NOT YET HAPPENED HERE" : ""}; witnesses: ${f.witnesses || "none"}] ${f.kind}: ${f.name}. ${f.body}`);
   return [
@@ -69,6 +76,9 @@ export function stateBlock({ state: s, facts, others, summaries }: PromptContext
     `PRESENT CHARACTERS\n${s.characters.map((c) => sheetForDm(c, s.items)).join("\n\n")}`,
     others.length ? `ELSEWHERE (not in this scene): ${others.map((o) => `${o.name} the ${o.class}`).join(", ")}` : "",
     npcs.length ? `SAVED NPCS\n${npcs.join("\n")}` : "SAVED NPCS: none yet",
+    art.length ? `ART LIBRARY (private)\n${art.join("\n")}` : "",
+    `COMMON CREATURES (slug: CR, where)\n${CREATURES.map((c) => `${c.slug}: ${c.cr}, ${c.habitat}`).join("; ")}`,
+    `PEOPLE YOU CAN USE (minor, no picture)\n${castFor(`${s.scene.id}:${s.scene.day}`, s.npcs.map((n) => n.name)).map((c) => `- ${c.name}, ${c.role}: ${c.manner}; wants ${c.wants}`).join("\n")}`,
     factLines.length ? `FACTS\n${factLines.join("\n")}` : "FACTS: none yet",
     summaries.length ? `EARLIER IN THIS SCENE\n${summaries.join("\n")}` : "",
   ].filter(Boolean).join("\n\n");

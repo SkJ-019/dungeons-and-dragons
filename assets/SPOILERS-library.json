@@ -1,0 +1,792 @@
+[
+ {
+  "slug": "old-mercy",
+  "file": "monsters/buffalo.jpg",
+  "kind": "monster",
+  "mode": "specific",
+  "name": "Old Mercy",
+  "srd": "giant-goat",
+  "cr": 1,
+  "ac": 12,
+  "max_hp": 38,
+  "token": [
+   0,
+   0.24,
+   0.32
+  ],
+  "hook": "A saddled white bison with no rider, met alone on a road or at the edge of a settlement. Gentle. Good for new arrivals who need a friend, a mount or a direction.",
+  "look": "A huge white bison under a worn leather saddle, with a bedroll, a brown pack and a chest strap hung with red tassels. Her eyes are calm and very old.",
+  "lore": "She carried the same peddler, Anselm Roe, for thirty years. He died quietly on the road eleven days ago and she has been walking his route ever since, stopping at every door he sold at. The villages know her and will trust whoever she lets ride. She lets nobody ride who lies in front of her. One tassel is hollow and holds Anselm's last letter, to a daughter he never met.",
+  "loot": "bedroll, tin kettle, peddler's ledger with every debt owed to Anselm (about 40 gp in small sums), the hidden letter",
+  "actions": [
+   {
+    "name": "Ram",
+    "desc": "Melee +5, reach 5 ft, 2d6+3 bludgeoning. If she moved 20 ft straight first, the target (Large or smaller) falls prone."
+   },
+   {
+    "name": "Stand Over",
+    "desc": "Reaction: an ally within 5 ft of her gains half cover until her next turn."
+   }
+  ]
+ },
+ {
+  "slug": "spindle-hare",
+  "file": "monsters/horned rabbit.jpg",
+  "kind": "monster",
+  "mode": "pool",
+  "name": "spindle hare",
+  "srd": "giant-weasel",
+  "cr": 0.125,
+  "ac": 13,
+  "max_hp": 7,
+  "token": [
+   0.18,
+   0.2,
+   0.64
+  ],
+  "tags": [
+   "beast",
+   "meadow",
+   "farmland",
+   "common",
+   "easy fight",
+   "small groups"
+  ],
+  "hook": "Knee-high lop-eared hare with one spiral horn. Farm pest that charges when cornered. Good first fight or first hunting job.",
+  "look": "A knee-high brown lop-eared hare with a white ruff and a single spiralled golden horn.",
+  "lore": "The horn is hollow and hums before a storm. Does lead hunters away from the warren on purpose. A live hare refuses to cross ground where someone has been buried.",
+  "loot": "horn worth 5 sp to an apothecary, good meat, pelt worth 2 sp",
+  "actions": [
+   {
+    "name": "Gore",
+    "desc": "Melee +4, reach 5 ft, 1d4+2 piercing, plus 1d4 if it moved 20 ft straight first."
+   },
+   {
+    "name": "Bolt",
+    "desc": "Bonus action: Disengage."
+   }
+  ]
+ },
+ {
+  "slug": "ransom",
+  "file": "monsters/horse.jpg",
+  "kind": "monster",
+  "mode": "specific",
+  "name": "Caldemar",
+  "srd": "warhorse",
+  "cr": 0.5,
+  "ac": 12,
+  "max_hp": 24,
+  "token": [
+   0.7,
+   0,
+   0.3
+  ],
+  "hook": "A pale marbled warhorse with a sword still strapped to the saddle and no rider. Opens a mystery about a missing person. Any level.",
+  "look": "A cream horse marbled like stone, with a copper mane, a shaggy russet saddle, a diamond-patterned cloth hung with feathers, and a gold-hilted sword strapped at the shoulder.",
+  "lore": "His rider, Sergeant Ilka Dray, deserted her company rather than burn a village and rode until she was shot. She is alive, feverish, hidden by a charcoal burner a day's travel away. Three of her old comrades are hunting the horse because the orders, signed and sealed, are sewn inside the saddlecloth. Two of the three would rather let her go.",
+  "loot": "Ilka's longsword (well made, not magical), sealed orders naming a living noble, 12 gp sewn in the girth",
+  "actions": [
+   {
+    "name": "Hooves",
+    "desc": "Melee +6, reach 5 ft, 2d4+4 bludgeoning. If he moved 20 ft straight first, +2d4 and the target falls prone (Large or smaller)."
+   }
+  ]
+ },
+ {
+  "slug": "stiltback",
+  "file": "monsters/monster1.jpg",
+  "kind": "monster",
+  "mode": "pool",
+  "name": "stiltback",
+  "srd": "axe-beak",
+  "cr": 0.25,
+  "ac": 12,
+  "max_hp": 19,
+  "crop": [
+   0.28,
+   0,
+   0.72,
+   1
+  ],
+  "token": [
+   0.28,
+   0.02,
+   0.3
+  ],
+  "tags": [
+   "beast",
+   "mount",
+   "roads",
+   "post riders",
+   "stables",
+   "common"
+  ],
+  "hook": "Tall golden running bird used as a riding mount by couriers. Stables rent them out for about 5 sp a day. Bad-tempered before breakfast.",
+  "look": "A tall golden bird on long scaled legs, with a hooked beak, fanned tail plumes and a leather riding harness.",
+  "lore": "They never forget a face that fed them or a hand that hit them. A stiltback that loses its rider returns to the stable where it hatched, however far. Smugglers hatch theirs in places that don't officially exist.",
+  "loot": "tail plumes worth 1 gp each to a fletcher or milliner",
+  "actions": [
+   {
+    "name": "Beak",
+    "desc": "Melee +4, reach 5 ft, 1d8+2 slashing."
+   },
+   {
+    "name": "Sprint",
+    "desc": "Speed 60 ft. Takes Dash as a bonus action with a rider it likes."
+   }
+  ]
+ },
+ {
+  "slug": "pocketfoot",
+  "file": "monsters/monster10.jpg",
+  "kind": "monster",
+  "mode": "pool",
+  "name": "pocketfoot",
+  "srd": "weasel",
+  "cr": 0,
+  "ac": 14,
+  "max_hp": 3,
+  "token": [
+   0.06,
+   0,
+   0.5
+  ],
+  "tags": [
+   "beast",
+   "scrubland",
+   "ruins",
+   "camps",
+   "harmless",
+   "thief",
+   "possible pet"
+  ],
+  "hook": "Cat-sized big-eared hopping creature that steals shiny or smelly things from camps. Harmless, clever, charming. Slice-of-life trouble.",
+  "look": "A cat-sized, long-legged hopper with enormous ears, dark blue eyes, a striped brow and a plume of grey tail.",
+  "lore": "It always leaves something in exchange: a button, a seed, a key. The swaps are never random. Follow enough of them and they lead to its hoard, which is always somewhere people have forgotten.",
+  "loot": "its hoard: 2d10 sp in oddments and one object the DM can make matter",
+  "actions": [
+   {
+    "name": "Nip",
+    "desc": "Melee +4, 1 piercing."
+   },
+   {
+    "name": "Snatch",
+    "desc": "Sleight of Hand +6 against passive Perception to take one small loose item, then move 30 ft without opportunity attacks."
+   }
+  ]
+ },
+ {
+  "slug": "fernmother",
+  "file": "monsters/monster2.jpg",
+  "kind": "monster",
+  "mode": "pool",
+  "name": "fernback",
+  "srd": "boar",
+  "cr": 0.125,
+  "ac": 12,
+  "max_hp": 13,
+  "token": [
+   0.1,
+   0.1,
+   0.42
+  ],
+  "tags": [
+   "beast",
+   "forest",
+   "gentle",
+   "herbs",
+   "possible companion"
+  ],
+  "hook": "Dog-sized russet forest creature with living ferns on its back. Gentle grazers; herbalists follow them. Fights only to protect young.",
+  "look": "A dog-sized russet creature, plush and long-necked, with pointed ear tufts, a heavy tapering tail and living ferns growing from its back.",
+  "lore": "The ferns take on the nature of wherever it sleeps. One that beds down near a healing spring carries healing fronds; one that beds near a cursed place carries the curse away with it and sickens. A grey-fronded fernback means something is wrong within a mile.",
+  "loot": "shed fronds: with a DC 12 Medicine or Nature check, one dose that heals 1d4. Harming it spoils them.",
+  "actions": [
+   {
+    "name": "Tail Thump",
+    "desc": "Melee +3, reach 5 ft, 1d6+1 bludgeoning."
+   },
+   {
+    "name": "Root Down",
+    "desc": "Action: until it moves, it can't be moved or knocked prone, and allies within 5 ft have advantage on saves against being moved."
+   }
+  ]
+ },
+ {
+  "slug": "eaves-gryph",
+  "file": "monsters/monster3.jpg",
+  "kind": "monster",
+  "mode": "pool",
+  "name": "eavesgryph",
+  "srd": "hippogriff",
+  "cr": 1,
+  "ac": 13,
+  "max_hp": 22,
+  "token": [
+   0.46,
+   0.36,
+   0.34
+  ],
+  "tags": [
+   "beast",
+   "cliffs",
+   "towns",
+   "bridges",
+   "fast flyer",
+   "territorial in spring"
+  ],
+  "hook": "Wolf-sized four-legged swallow that nests under bridges and great roofs. Lucky to have, dangerous to disturb in nesting season.",
+  "look": "A wolf-sized blue-black swallow with four thin taloned legs, sickle wings, a forked tail and a throat red as a coal.",
+  "lore": "A town with nesting eavesgryphs has never burned, and people believe the birds prevent fire. In truth they smell smoke and scream, and everyone wakes. They abandon a building before it falls. When a whole colony leaves at once, there are about three days.",
+  "loot": "throat feathers worth 1 gp each, given freely at moulting",
+  "actions": [
+   {
+    "name": "Rake",
+    "desc": "Melee +5, reach 5 ft, 1d8+3 slashing. Speed 30, fly 70. Doesn't provoke opportunity attacks when it flies out of reach."
+   },
+   {
+    "name": "Alarm Shriek (Recharge 5-6)",
+    "desc": "Each creature within 20 ft: DC 11 Con save or deafened until the end of its next turn."
+   }
+  ]
+ },
+ {
+  "slug": "vael",
+  "file": "monsters/monster5.jpg",
+  "kind": "monster",
+  "mode": "specific",
+  "name": "Vael",
+  "srd": "blink-dog",
+  "cr": 2,
+  "ac": 14,
+  "max_hp": 44,
+  "token": [
+   0.62,
+   0.2,
+   0.38
+  ],
+  "hook": "A silver beast with a red gem in its brow, hunted by people who want the stone. Rare and wonderful; best from level 2 or 3, in wild country or a dealer's cage.",
+  "look": "A lean silver-maned beast the size of a hound, long-eared and black-clawed, its tail a great pale plume, with a red gem set in its brow.",
+  "lore": "Vael is a person, and can speak, but hasn't in forty years because every time it spoke to someone they asked for the gem. The gem is a memory of everyone it has loved. Prying it out kills it and leaves red glass. If it gives the gem willingly, the bearer keeps one memory that isn't theirs. It will test newcomers by pretending to be a dumb animal in trouble, and it can tell they are not from this world.",
+  "loot": "nothing it doesn't choose to give",
+  "actions": [
+   {
+    "name": "Claws",
+    "desc": "Two attacks, melee +5, reach 5 ft, 1d6+3 slashing."
+   },
+   {
+    "name": "Gemlight (Recharge 5-6)",
+    "desc": "30-ft cone, DC 13 Wis save or charmed for 1 minute (save at end of each turn or on damage); a charmed creature can't attack Vael."
+   },
+   {
+    "name": "Turnskin",
+    "desc": "Reaction when targeted by a spell: DC 13 check on 1d20+5 sends a single-target spell of level 2 or lower back at its caster."
+   }
+  ]
+ },
+ {
+  "slug": "berrymouse",
+  "file": "monsters/monster6.jpg",
+  "kind": "monster",
+  "mode": "pool",
+  "name": "berrymouse",
+  "srd": "rat",
+  "cr": 0,
+  "ac": 13,
+  "max_hp": 2,
+  "token": [
+   0.2,
+   0.3,
+   0.46
+  ],
+  "tags": [
+   "beast",
+   "fey",
+   "gardens",
+   "harmless",
+   "cute",
+   "possible pet",
+   "farmland"
+  ],
+  "hook": "Fist-sized mouse that is also a strawberry, with a flowering vine for a tail. Gardeners leave out milk for them. Harmless and sweet-smelling.",
+  "look": "A fist-sized red mouse speckled with seeds, with a leaf for an ear and a long curling vine of a tail in white flower.",
+  "lore": "They ripen. At midsummer each one drops a single fruit, and whoever eats it dreams truly that night. Stealing a fruit early gives the same dream, but of someone else's death. A garden with berrymice is being looked after by something larger nobody has seen.",
+  "loot": "one true-dream berry at midsummer, worth 25 gp to someone who knows",
+  "actions": [
+   {
+    "name": "Nibble",
+    "desc": "Melee +3, 1 piercing."
+   },
+   {
+    "name": "Tangle",
+    "desc": "Its vine tail grabs something tiny: DC 10 Dex save or drop one small held item."
+   }
+  ]
+ },
+ {
+  "slug": "lionsmaw",
+  "file": "monsters/monster7.jpg",
+  "kind": "monster",
+  "mode": "pool",
+  "name": "lionsmaw",
+  "srd": "awakened-tree",
+  "cr": 1,
+  "ac": 13,
+  "max_hp": 32,
+  "token": [
+   0.03,
+   0.18,
+   0.48
+  ],
+  "tags": [
+   "plant",
+   "meadow",
+   "abandoned farms",
+   "ambush predator",
+   "dangerous",
+   "level 1-3"
+  ],
+  "hook": "Cow-sized walking dandelion with a fanged mouth. Lies flat among flowers and waits. A fair, scary fight for two new adventurers.",
+  "look": "A cow-sized tangle of braided stems on root claws, with thistled leaves and one huge yellow flower around a ring of curved fangs.",
+  "lore": "It has no eyes and hunts by footfall; standing still on soft ground hides you completely. The smaller bloom on its tail is the young one. If the tail bloom goes to seed, the wind carries forty more, so farmers fear a white lionsmaw far more than a yellow one. It will not cross salted ground.",
+  "loot": "fangs worth 1 gp each (2d4), root milk worth 5 gp to an alchemist",
+  "actions": [
+   {
+    "name": "Bite",
+    "desc": "Melee +5, reach 5 ft, 1d8+3 piercing and the target is grappled (escape DC 12)."
+   },
+   {
+    "name": "Root Lash",
+    "desc": "Melee +5, reach 10 ft, 1d6+3 bludgeoning, pulls a Medium or smaller target 5 ft closer."
+   },
+   {
+    "name": "Pollen Cough (Recharge 6)",
+    "desc": "15-ft cone, DC 12 Con save or poisoned until the end of its next turn."
+   }
+  ]
+ },
+ {
+  "slug": "tamarack-quill",
+  "file": "monsters/owl.jpg",
+  "kind": "npc",
+  "mode": "specific",
+  "name": "Tamarack Quill",
+  "srd": "giant-owl",
+  "cr": 0.5,
+  "ac": 13,
+  "max_hp": 22,
+  "crop": [
+   0,
+   0,
+   1,
+   0.57
+  ],
+  "token": [
+   0.32,
+   0.03,
+   0.4
+  ],
+  "hook": "A talking owl courier in an olive cloak with a pack of letters. Early, friendly, recurring. Good for news, rumors, small paid jobs and knowing everyone.",
+  "look": "A child-sized russet owl in an olive cloak and leather straps, with a satchel of bottles and holly at the shoulder and three pale plumes trailing from the pack.",
+  "lore": "Tamarack delivers what the official post won't: apologies, confessions, last words. They have carried one letter for nine years, addressed to 'the one who arrives from the other sky', and have begun to think it was a joke. They will not hand it over until certain, because the sender paid with something Tamarack can't give back. Vain about spelling. Afraid of crossbows. Terrible liar, so they change the subject.",
+  "loot": "satchel of other people's letters (taking them makes enemies), 15 gp, the nine-year letter",
+  "actions": [
+   {
+    "name": "Talons",
+    "desc": "Melee +4, reach 5 ft, 1d6+2 slashing. Speed 5, fly 60, silent."
+   },
+   {
+    "name": "Special Delivery",
+    "desc": "Can carry a message to anyone whose name they know within a day's flight."
+   }
+  ]
+ },
+ {
+  "slug": "peony-of-the-ninth-bed",
+  "file": "monsters/fairy.jpg",
+  "kind": "npc",
+  "mode": "specific",
+  "name": "Lady Ninebloom",
+  "srd": "dryad",
+  "cr": 3,
+  "ac": 15,
+  "max_hp": 58,
+  "token": [
+   0.42,
+   0.2,
+   0.42
+  ],
+  "hook": "A flower fey who keeps a hidden garden and makes bargains. Courteous, literal, dangerous to owe. Best from level 2, in old woods or an overgrown estate.",
+  "look": "A slender fey made of blossom: a towering crown of pink petals, leaf wings with insect holes, thorned green legs, and black eyes without whites. She holds a smooth dark seed as big as her torso.",
+  "lore": "The dark seed is the garden's heart and the last of nine; eight of her sisters traded theirs away, one bargain at a time, and became ordinary flowers. She bargains only for things people don't notice they need: the taste of bread, the name of a street, the way home. She keeps every bargain exactly. She is dying, the holes in her wings are blight, and she is looking for someone to plant the seed somewhere she'll never see. Someone from another world might be far enough.",
+  "loot": "she gives, never drops: a petal that answers one question truthfully, then withers",
+  "actions": [
+   {
+    "name": "Thorn Kick",
+    "desc": "Two attacks, melee +5, reach 5 ft, 1d8+3 piercing."
+   },
+   {
+    "name": "Sweet Regret (Recharge 5-6)",
+    "desc": "One creature within 60 ft, DC 14 Wis save or charmed for 1 minute (save again when hurt)."
+   },
+   {
+    "name": "Fold Away",
+    "desc": "Bonus action: teleports 30 ft between living plants."
+   }
+  ]
+ },
+ {
+  "slug": "turnipkin",
+  "file": "monsters/monster8.jpg",
+  "kind": "monster",
+  "mode": "pool",
+  "name": "bokkin",
+  "srd": "awakened-shrub",
+  "cr": 0,
+  "ac": 10,
+  "max_hp": 6,
+  "token": [
+   0.2,
+   0.42,
+   0.58
+  ],
+  "tags": [
+   "plant",
+   "farmland",
+   "markets",
+   "harmless",
+   "funny",
+   "possible companion"
+  ],
+  "hook": "Waddling leaf-headed vegetable person, shin-high, with a flat stare. Turns up uninvited in gardens and markets. Harmless comic relief with feelings.",
+  "look": "A shin-high pale green vegetable with stubby striped limbs, three broad dark leaves on its head, two dots for eyes and a perfectly straight mouth.",
+  "lore": "Bokkin understand speech and choose one person each to follow, for reasons they consider obvious. They can't lie, can't be hurried, and remember the weather of every day of their lives. If you pull the leaves off, they grow back by morning and the bokkin leaves forever.",
+  "loot": "none; cooking one is widely held to be murder and also tastes of nothing",
+  "actions": [
+   {
+    "name": "Bonk",
+    "desc": "Melee +1, 1 bludgeoning."
+   },
+   {
+    "name": "Just Stand There",
+    "desc": "Hidden while motionless in any vegetable patch."
+   }
+  ]
+ },
+ {
+  "kind": "npc",
+  "mode": "specific",
+  "slug": "guildmaster",
+  "file": "npcs/npc1.jpg",
+  "name": "Aldous Verrin",
+  "srd": "mage",
+  "cr": 4,
+  "ac": 14,
+  "max_hp": 66,
+  "token": [
+   0.36,
+   0,
+   0.46
+  ],
+  "hook": "Master of the regional Adventurers' Guild. Severe, fair, always carrying the same ledger. The gatekeeper for guild rank, contracts and any dream of founding a guild.",
+  "look": "A tall, silver-haired man with a permanent frown, in a floor-length green coat worked with copper leaves, a leather-bound ledger under one arm.",
+  "lore": "The ledger lists every adventurer who died on a contract he signed: two hundred and twelve names, and he can recite them. He underrates newcomers on purpose to keep them off dangerous work. He knows travelers from another sky exist because his late wife was one; she vanished the day she learned the way back, and he has never known if she chose it. He will fight a rival guild charter in every lawful way, then quietly fund it if it earns his respect.",
+  "loot": "the ledger (priceless to him), guild seal, 30 gp",
+  "actions": [
+   {
+    "name": "Copper Lash",
+    "desc": "Melee or ranged spell +6, 60 ft, 3d6 force."
+   },
+   {
+    "name": "Sign the Contract (1/day)",
+    "desc": "One willing creature gains 10 temporary HP and advantage on its next saving throw."
+   }
+  ]
+ },
+ {
+  "kind": "npc",
+  "mode": "specific",
+  "slug": "white-envoy",
+  "file": "npcs/npc10.jpg",
+  "name": "Ser Caelin Ashgrove",
+  "srd": "priest",
+  "cr": 3,
+  "ac": 13,
+  "max_hp": 49,
+  "token": [
+   0.28,
+   0,
+   0.42
+  ],
+  "hook": "Gentle envoy of a wealthy foreign church, traveling in spotless white. Generous, well informed, asks careful questions about where strangers come from. A slow-burn political figure; introduce as kind.",
+  "look": "A slender brown-skinned man with white hair and beard worn over one eye, in a high-collared ivory coat edged in gold with a wine-red lining. His hand rests on his chest as if listening to it.",
+  "lore": "His order believes every person summoned from another world uses up a year of harvest somewhere. He is compiling a list of arrivals for people who may decide to send them back, and he has not yet decided whether he believes it. His hidden eye sees how much time someone has left; it is why he is kind. If shown proof the doctrine is false he will break with the church at great cost. If shown proof it is true he will come with tears and soldiers.",
+  "loot": "letters of credit for 200 gp, a half-finished list of names",
+  "actions": [
+   {
+    "name": "Quiet Hand",
+    "desc": "Melee spell +5, 2d8 radiant, or heals 2d8 (3/day)."
+   },
+   {
+    "name": "Hush",
+    "desc": "One creature within 60 ft, DC 13 Wis save or can't speak for 1 minute (save again each turn)."
+   }
+  ]
+ },
+ {
+  "kind": "npc",
+  "mode": "specific",
+  "slug": "coat-merchant",
+  "file": "npcs/npc2.jpg",
+  "name": "Skitch Underhem",
+  "srd": "spy",
+  "cr": 1,
+  "ac": 15,
+  "max_hp": 27,
+  "token": [
+   0.16,
+   0,
+   0.36
+  ],
+  "hook": "Lizardfolk peddler who sells odd goods from inside a ragged cloak. Turns up in alleys, crossroads and places no shop should be. Fun recurring merchant; buys monster parts.",
+  "look": "A green-scaled lizardfolk in a patched blue jacket, hooded and grinning, holding open a tattered cloak lined with potions, scrolls, herbs, bones and crystals.",
+  "lore": "Everything sold is genuine and nothing is stolen, which embarrasses Skitch, who cultivates a criminal reputation because 'honest' buyers haggle harder. The cloak's lining is larger than it should be; Skitch found it on a corpse and has never reached the bottom. Something in there has started handing items up. Skitch pays fair prices for monster parts because a buyer who never shows a face pays triple.",
+  "loot": "2 potions of healing, mixed curios worth 40 gp, 22 gp",
+  "actions": [
+   {
+    "name": "Needle Knife",
+    "desc": "Melee +5, 1d4+3 piercing plus 1d6 poison."
+   },
+   {
+    "name": "Into the Lining (1/day)",
+    "desc": "Bonus action: vanishes inside the cloak, which drops; reappears from it within a minute."
+   }
+  ],
+  "tags": [
+   "merchant"
+  ]
+ },
+ {
+  "kind": "npc",
+  "mode": "specific",
+  "slug": "dragon-bard",
+  "file": "npcs/npc3.jpg",
+  "name": "Maravoglio",
+  "srd": "pirate",
+  "cr": 1,
+  "ac": 14,
+  "max_hp": 40,
+  "token": [
+   0.2,
+   0.03,
+   0.5
+  ],
+  "hook": "Booming purple dragonborn bard with a lute and a ridiculous feathered cap. Found wherever there is a crowd. Loud fun, rumors, festivals, and a willing traveling companion.",
+  "look": "A broad violet dragonborn with curling horns and a fan of pink and green plumes, in a striped vest and billowing sleeves, singing with every tooth showing.",
+  "lore": "He sings so loudly because he is slowly going deaf, and only a family of luthiers he wronged can make an instrument he'd hear through bone. Each of his famous ballads credits a hero who does not exist; he did those deeds himself, badly, and is ashamed of how many people he failed to save. He'd give up fame to be useful once. Will write a song about the party, and it will make them known sooner than they'd like.",
+  "loot": "lute, 8 gp, a hatbox of fan letters",
+  "actions": [
+   {
+    "name": "Rapier",
+    "desc": "Melee +5, 1d8+3 piercing."
+   },
+   {
+    "name": "Crowd Roar (Recharge 5-6)",
+    "desc": "15-ft cone, DC 12 Con save, 2d8 thunder and pushed 10 ft, half and no push on a save."
+   },
+   {
+    "name": "Encore",
+    "desc": "Bonus action, 3/day: an ally within 60 ft adds 1d6 to one roll in the next minute."
+   }
+  ]
+ },
+ {
+  "kind": "npc",
+  "mode": "specific",
+  "slug": "archivist",
+  "file": "npcs/npc4.jpg",
+  "name": "Brother Lucan Sele",
+  "srd": "priest",
+  "cr": 2,
+  "ac": 13,
+  "max_hp": 36,
+  "token": [
+   0.28,
+   0.01,
+   0.4
+  ],
+  "hook": "Dry-witted scholar-priest with round glasses and an unfinished book. Knows magic, history and languages; teaches for favors. The person to ask about this world and how one arrives in it.",
+  "look": "A lean, white-haired man in round spectacles and a star-embroidered dark cape with a silver star pendant, reading while he walks.",
+  "lore": "The book is blank to everyone else; it writes itself each night with what will be forgotten the next day, and he is the only one who remembers. He has found one sentence in it three times, years apart: a name the players would recognise from home. He hides it because the last person he told walked into the sea. He is not brave and knows it, but he cannot lie about something written down.",
+  "loot": "the book, ink, lens kit worth 25 gp",
+  "actions": [
+   {
+    "name": "Star Mote",
+    "desc": "Ranged spell +5, 90 ft, 2d8 radiant."
+   },
+   {
+    "name": "Marginalia (2/day)",
+    "desc": "Reaction: a creature within 60 ft rerolls one d20 and must use the new roll."
+   }
+  ]
+ },
+ {
+  "kind": "npc",
+  "mode": "specific",
+  "slug": "retired-blade",
+  "file": "npcs/npc5.jpg",
+  "name": "Garrick Thole",
+  "srd": "warrior-veteran",
+  "cr": 3,
+  "ac": 16,
+  "max_hp": 65,
+  "token": [
+   0.24,
+   0.09,
+   0.42
+  ],
+  "hook": "Silver-bearded retired adventurer who runs a tea house and refuses to discuss the past. Excellent host and reluctant teacher. A home base and mentor for new characters.",
+  "look": "A trim older man with a white beard, in embroidered leather and a green tabard bearing a worn clan mark, holding a saucer and drinking red tea with his eyes closed.",
+  "lore": "He is the only survivor of the Six of Hollow Crown, whose statues stand in a distant capital; his own statue has the wrong face because he paid the sculptor. The others did not die. He sealed them in with the thing they fought because there was no other way, and once a year, on one night, he hears them knock. The tea is what lets him sleep. He trains anyone who washes dishes for a week. He'll leave the shop to someone, and is watching.",
+  "loot": "his old sword bricked into the hearth, 60 gp in a tea tin",
+  "actions": [
+   {
+    "name": "Borrowed Blade",
+    "desc": "Two attacks, melee +6, 1d8+4."
+   },
+   {
+    "name": "Read You",
+    "desc": "Reaction: when missed, makes one attack. Reduces a hit on an ally within 5 ft by 1d10+4."
+   }
+  ]
+ },
+ {
+  "kind": "npc",
+  "mode": "specific",
+  "slug": "hill-gardener",
+  "file": "npcs/npc6.jpg",
+  "name": "Old Perrin Moss",
+  "srd": "druid",
+  "cr": 2,
+  "ac": 13,
+  "max_hp": 38,
+  "token": [
+   0.2,
+   0.06,
+   0.4
+  ],
+  "hook": "Cheerful ancient herb-gatherer with a whole garden growing in his basket. Walks between villages. Buys and identifies plants and creature parts, heals the poor, gives gathering jobs.",
+  "look": "A bent, bright-faced old man with a long cream beard and cap, leaning on a stick, wearing a basket on his back as tall as himself and overflowing with living plants.",
+  "lore": "He is far older than he looks and stops aging as long as the basket is planted. One seedling at the bottom is the last cutting of a forest that burned in a war nobody else remembers, and he has been walking for a hundred and sixty years looking for soil that will take it. The land the players may one day settle would do. He tests people by asking them to carry the basket for an hour.",
+  "loot": "healing herbs (1d4 doses, 1d6 HP each), seeds of every local crop",
+  "actions": [
+   {
+    "name": "Walking Stick",
+    "desc": "Melee +4, 1d8+2 bludgeoning."
+   },
+   {
+    "name": "Overgrow (Recharge 5-6)",
+    "desc": "20-ft square within 60 ft becomes difficult terrain; DC 13 Str save or restrained until the end of the next turn."
+   }
+  ]
+ },
+ {
+  "kind": "npc",
+  "mode": "specific",
+  "slug": "tinkerer",
+  "file": "npcs/npc7.jpg",
+  "name": "Doctor Emeric Fizzwater",
+  "srd": "commoner",
+  "cr": 0.5,
+  "ac": 11,
+  "max_hp": 24,
+  "token": [
+   0.3,
+   0,
+   0.5
+  ],
+  "hook": "Muscular old inventor in goggles who runs a workshop of half-working machines. Crafts and commissions custom gear, pays for strange parts, always needs something tested.",
+  "look": "A wiry, astonishingly muscular bald old man with wild white tufts and a great moustache, in brass goggles and a leather apron, holding a small glowing vial up to the light.",
+  "lore": "He is trying to rebuild a device that arrived from another world forty years ago in the pocket of a dying stranger. It is an ordinary pocket object from the players' home, long dead, and he has reverse-engineered a dozen marvels from completely wrong guesses about it. If told what it really is he will be silent a full minute, then delighted. A minor noble has been paying for the weapons he didn't notice he'd designed.",
+  "loot": "workshop tools, the relic, 3 unstable prototypes",
+  "actions": [
+   {
+    "name": "Wrench",
+    "desc": "Melee +5, 1d6+3 bludgeoning."
+   },
+   {
+    "name": "Prototype (Recharge 4-6)",
+    "desc": "Thrown 30 ft, roll 1d4: 1 fizzles; 2 10-ft burst DC 12 Dex, 2d6 fire; 3 10-ft fog; 4 target DC 12 Str or knocked prone."
+   }
+  ]
+ },
+ {
+  "kind": "npc",
+  "mode": "specific",
+  "slug": "bell-shepherd",
+  "file": "npcs/npc8.jpg",
+  "name": "Wren Halloway",
+  "srd": "scout",
+  "cr": 1,
+  "ac": 14,
+  "max_hp": 30,
+  "token": [
+   0.4,
+   0.06,
+   0.28
+  ],
+  "hook": "Young shepherd who rides a giant bell-hung ram between mountain villages. Curious, brave, lonely, about the players' age. Likely first friend, guide and potential companion.",
+  "look": "A freckled, red-haired young woman in a red dress and blue cloak pinned with roses, riding an enormous black-faced ram hung with bells, a crook strung with lanterns and chimes in her hand.",
+  "lore": "The bells are not decoration. Her family has rung the mountain to sleep for nine generations, and she is the last who knows the order. She has started skipping villages because she wants, once, to see the sea, and tremors have begun. She hasn't told anyone. The ram, Bartholomew, is a hundred years old and disapproves. If someone helped her teach others the pattern she could leave; she'd follow such a person anywhere.",
+  "loot": "nothing she'd part with; a spare bell that rings when its twin does",
+  "actions": [
+   {
+    "name": "Crook",
+    "desc": "Melee +4, reach 10 ft, 1d6+2 bludgeoning, or pull 5 ft."
+   },
+   {
+    "name": "Bartholomew",
+    "desc": "While mounted: Ram +5, 2d6+3 bludgeoning, prone if he moved 20 ft."
+   },
+   {
+    "name": "Lull (1/day)",
+    "desc": "30 ft, beasts DC 13 Wis save or calm for 1 minute."
+   }
+  ]
+ },
+ {
+  "kind": "npc",
+  "mode": "specific",
+  "slug": "two-swords",
+  "file": "npcs/npc9.jpg",
+  "name": "Isandro Vask",
+  "srd": "gladiator",
+  "cr": 5,
+  "ac": 17,
+  "max_hp": 97,
+  "token": [
+   0.34,
+   0.04,
+   0.44
+  ],
+  "hook": "Famous sword-for-hire with two greatswords and a wolf pelt. Calm, courteous, out of the party's league. Rival, ally or hired opponent; meet him peacefully long before any fight.",
+  "look": "A dark-skinned man with tied-back braided hair and a short beard, in a deep blue coat and a pale wolf mantle, one greatsword planted before him and a second across his back.",
+  "lore": "He uses only the first sword. The second belonged to his brother and he has sworn to draw it on whoever ordered the killing; he has taken contracts for eight years to get closer to an employer he doesn't know is the killer. He refuses work against anyone who has fed him, so clever people feed him. He would rather teach than fight, and will tell an opponent exactly what they did wrong, usually once.",
+  "loot": "two masterwork greatswords, contract papers, 85 gp",
+  "actions": [
+   {
+    "name": "Greatsword",
+    "desc": "Three attacks, melee +7, 2d6+4 slashing."
+   },
+   {
+    "name": "Lesson",
+    "desc": "Reaction: when hit by a melee attack, halves the damage."
+   },
+   {
+    "name": "Yield",
+    "desc": "He stops any fight at once when an opponent yields."
+   }
+  ]
+ }
+]

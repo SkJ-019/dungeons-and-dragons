@@ -27,7 +27,7 @@ export interface Equipment {
   ac: { base: number; dex_bonus: boolean; max_bonus?: number } | null; strMin: number; stealthDis: boolean;
 }
 export interface Spell {
-  index: string; name: string; level: number; classes: string[]; time: string; range: string;
+  index: string; name: string; level: number; school: string; classes: string[]; time: string; range: string;
   components: string[]; duration: string; concentration: boolean; ritual: boolean;
   attack: string | null; dc: string | null; desc: string; higher: string;
 }
@@ -38,7 +38,7 @@ export const CLASSES = classes as { index: string; name: string; hitDie: number;
 export const EQUIPMENT = equipment as unknown as Equipment[];
 export const FEATURES = features as { index: string; name: string; cls: string; subclass: string | null; level: number; desc: string }[];
 export const FEATS = feats as { index: string; name: string; type: string; desc: string }[];
-export const LEVELS = levels as { cls: string; level: number; prof: number; features: string[]; cantrips: number; prepared: number; slots: number[] }[];
+export const LEVELS = levels as unknown as { cls: string; level: number; prof: number; features: string[]; cantrips: number; prepared: number; slots: number[]; spec: Record<string, unknown> | null }[];
 export const SPECIES = species as { index: string; name: string; size: string; speed: number; traits: string[]; lineages: { index: string; name: string; traits: string[] }[] }[];
 export const SPELLS = spells as unknown as Spell[];
 export const TRAITS = traits as { index: string; name: string; desc: string }[];

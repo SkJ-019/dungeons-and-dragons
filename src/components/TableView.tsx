@@ -2,21 +2,28 @@
 import Link from "next/link";
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { formatTime } from "@/lib/engine/character";
-import type { Campaign, Character, Item, JournalEntry, Message, RollData, Scene, SceneMember } from "@/lib/engine/types";
+import { canLevel } from "@/lib/engine/levelup";
+import type { Campaign, Character, FaceData, Item, JournalEntry, Message, Met, RollData, Scene, SceneMember } from "@/lib/engine/types";
 import { DayArc, LANTERNS } from "./DayArc";
+import { NpcFace, Portrait } from "./Face";
+import { LevelUp } from "./LevelUp";
 import { Sheet } from "./Sheet";
 
 export interface TableData {
   me: string; campaign: Campaign; characters: Character[]; items: Item[]; scenes: Scene[]; members: SceneMember[]; messages: Message[];
   ooc: { id: number; user_id: string; body: string }[]; journal: (JournalEntry & { id: string })[]; summaries: { id: number; scene_id: string; day: number; body: string; created_at: string }[];
-  names: Record<string, string>; lastSeen: string | null;
+  met: Met[]; names: Record<string, string>; lastSeen: string | null;
 }
 export type Do = (a: Record<string, unknown>) => Promise<boolean>;
 const TAB_NAMES = ["Sheet", "Friend", "Journal", "Chat"] as const;
 
-export function TableView({ d, act, busy, error, now }: { d: TableData; act: Do; busy: boolean; error: string; now: number }) {
+export function TableView({ d, act, portrait, busy, error, now }: { d: TableData; act: Do; portrait: (f: File) => Promise<void>; busy: boolean; error: string; now: number }) {
+  const [leveling, setLeveling] = useState(false);
   const [tab, setTab] = useState<(typeof TAB_NAMES)[number]>("Sheet"), [open, setOpen] = useState(false);
-  const me = d.characters.find((c) => c.owner_id === d.me)!, friend = d.characters.find((c) => c.owner_id !== d.me);
+  const current = d.characters.filter((c) => !c.retired);
+  const me = current.find((c) => c.owner_id === d.me)!, friend = current.find((c) => c.owner_id !== d.me);
+  const color = (c?: Character) => LANTERNS[Math.max(0, current.findIndex((x) => x.id === c?.id)) % 2];
+  const ready = canLevel(me);
   const stint = d.members.find((m) => m.character_id === me.id && !m.left_at);
   const scene = stint && d.scenes.find((s) => s.id === stint.scene_id);
   const waiting = me.day_done && me.day_done_at ? Date.parse(me.day_done_at) + d.campaign.catch_up_days * 86_400_000 : null;
@@ -26,7 +33,7 @@ export function TableView({ d, act, busy, error, now }: { d: TableData; act: Do;
     <div className="table">
       <header className="sky">
         <div className="name"><h1><Link href="/">{d.campaign.name}</Link></h1><p>Day {d.campaign.day}</p></div>
-        <DayArc day={d.campaign.day} people={d.characters.filter((c) => !c.dead).map((c) => ({ id: c.id, name: c.name, minute: c.minute, done: c.day_done }))} />
+        <DayArc day={d.campaign.day} people={current.filter((c) => !c.dead).map((c) => ({ id: c.id, name: c.name, minute: c.minute, done: c.day_done }))} />
         <div className="end">
           {me.day_done ? (
             <>
@@ -38,7 +45,9 @@ export function TableView({ d, act, busy, error, now }: { d: TableData; act: Do;
       </header>
 
       <main className="page on-paper">
-        {scene ? <SceneView key={scene.id} {...{ d, act, busy, error, now, scene, me, stint: stint!, locked }} /> : <NoScene {...{ d, act, busy, error, me, friend }} />}
+        {leveling && ready ? (
+          <><div className="scenehead"><div><h2>Level up</h2><p>{me.xp} XP</p></div></div><div className="log">{error && <p className="err" role="alert">{error}</p>}<LevelUp c={me} onCancel={() => setLeveling(false)} onDone={async (picks) => { const ok = await act({ type: "level_up", campaign: d.campaign.id, picks }); if (ok) setLeveling(false); return ok; }} /></div><div /></>
+        ) : scene ? <SceneView key={scene.id} {...{ d, act, busy, error, now, scene, me, stint: stint!, locked }} /> : <NoScene {...{ d, act, busy, error, me, friend }} />}
       </main>
 
       <aside className={`side ${open ? "" : "closed"}`}>
@@ -46,8 +55,13 @@ export function TableView({ d, act, busy, error, now }: { d: TableData; act: Do;
           {TAB_NAMES.map((t) => <button key={t} role="tab" aria-selected={tab === t} aria-expanded={open} onClick={() => { setOpen(tab !== t || !open); setTab(t); }}>{t === "Friend" ? friend?.name ?? "Friend" : t}</button>)}
         </div>
         <div className="panel" role="tabpanel">
-          {tab === "Sheet" && <Sheet c={me} items={d.items} mine onEquip={(i, on) => act({ type: "equip", item: i.id, equipped: on })} />}
-          {tab === "Friend" && (friend ? <Sheet c={friend} items={d.items} mine={false} /> : <div className="stack"><p>Your friend hasn&apos;t made a character yet. Give them this campaign code:</p><h2>{d.campaign.join_code}</h2></div>)}
+          {tab === "Sheet" && <>
+            {ready && <button className="btn" disabled={busy || locked} onClick={() => setLeveling(true)}>Level up to {me.level + 1}</button>}
+            <Portrait c={me} color={color(me)} size="full" />
+            <Sheet c={me} items={d.items} mine onEquip={(i, on) => act({ type: "equip", item: i.id, equipped: on })} />
+            <label className="link upload">{me.portrait ? "Change portrait" : "Add a portrait"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) portrait(f); e.target.value = ""; }} /></label>
+          </>}
+          {tab === "Friend" && (friend ? <><Portrait c={friend} color={color(friend)} size="full" /><Sheet c={friend} items={d.items} mine={false} /></> : <div className="stack"><p>Your friend hasn&apos;t made a character yet. Give them this campaign code:</p><h2>{d.campaign.join_code}</h2></div>)}
           {tab === "Journal" && <Journal d={d} />}
           {tab === "Chat" && <Chat d={d} act={act} />}
         </div>
@@ -63,7 +77,7 @@ function SceneView({ d, act, busy, error, now, scene, me, stint, locked }: { d: 
   const present = d.members.filter((m) => m.scene_id === scene.id && !m.left_at);
   const others = present.filter((m) => m.character_id !== me.id);
   const name = (id: string | null) => d.characters.find((c) => c.id === id)?.name ?? "Someone";
-  const color = (id: string | null) => LANTERNS[Math.max(0, d.characters.findIndex((c) => c.id === id)) % 2];
+  const color = (id: string | null) => LANTERNS[Math.max(0, d.characters.filter((c) => !c.retired).findIndex((c) => c.id === id)) % 2];
   const running = (locked && d.campaign.turn_scene === scene.id) || (busy && stint.ready);
   const allReady = present.every((m) => m.ready);
   const begun = msgs.some((m) => m.kind === "dm");
@@ -78,10 +92,10 @@ function SceneView({ d, act, busy, error, now, scene, me, stint, locked }: { d: 
     <>
       <div className="scenehead">
         <div><h2>{scene.title}</h2><p>{[scene.location, formatTime(scene.minute), others.length ? `with ${others.map((m) => name(m.character_id)).join(", ")}` : "on your own"].filter(Boolean).join(", ")}</p></div>
-        <button className="btn quiet small" disabled={busy || locked} onClick={() => act({ type: "leave_scene", scene: scene.id })}>Leave scene</button>
+        <button className="btn quiet small" disabled={busy || locked || (me.hp <= 0 && !me.dead)} onClick={() => act({ type: "leave_scene", scene: scene.id })}>Leave scene</button>
       </div>
       <div className="log" ref={log} role="log" aria-live="polite">
-        {msgs.map((m) => <Entry key={m.id} m={m} who={name(m.character_id)} color={color(m.character_id)} />)}
+        {msgs.map((m) => <Entry key={m.id} m={m} c={d.characters.find((c) => c.id === m.character_id)} color={color(m.character_id)} />)}
         {scene.status === "gathering" && <p className="sys">{others.length ? `${others.map((m) => name(m.character_id)).join(", ")} is here. Begin when you're both ready.` : "Waiting for your friend to join. You can also begin now and let them arrive later."}</p>}
         {running && <p className="thinking">The dungeon master is thinking</p>}
         {!running && scene.error && <p className="err">{scene.error}</p>}
@@ -117,10 +131,12 @@ function Prose({ text }: { text: string }) {
   return <>{text.split(/\n{2,}/).map((p, i) => <p key={i}>{p.split(/(\*[^*\n]+\*)/).map((s, j) => (/^\*[^*]+\*$/.test(s) ? <em key={j}>{s.slice(1, -1)}</em> : s))}</p>)}</>;
 }
 
-function Entry({ m, who, color }: { m: Message; who: string; color: string }) {
+function Entry({ m, c, color }: { m: Message; c?: Character; color: string }) {
+  const who = c?.name ?? "Someone";
   if (m.kind === "dm") return <div className="dm"><Prose text={m.body} /></div>;
-  if (m.kind === "player") return <div className="say" style={{ "--lantern": color } as React.CSSProperties}><b>{who}</b>{m.body}</div>;
+  if (m.kind === "player") return <div className="say" style={{ "--lantern": color } as React.CSSProperties}><Portrait c={c} color={color} /><div><b>{who}</b>{m.body}</div></div>;
   if (m.kind === "pass") return <p className="sys">{who} holds back.</p>;
+  if (m.kind === "system" && "npc" in m.data) { const f = m.data as FaceData; return <figure className="meet"><NpcFace id={f.npc} name={f.name} size="full" /><figcaption>{f.name}</figcaption></figure>; }
   if (m.kind === "system") return <p className="sys">{m.body}</p>;
   const r = m.data as RollData;
   const math = [r.rolls.length > 1 ? `rolled ${r.rolls.join(", ")}${r.adv && r.adv !== "none" ? ` with ${r.adv}` : ""}` : r.rolls.length ? `rolled ${r.rolls[0]}` : "", ...r.parts.filter((p) => p.label !== r.parts[0]?.label || r.vs).map((p) => `${p.label} ${p.value >= 0 ? "+" : ""}${p.value}`)].filter(Boolean).join(", ");
@@ -147,7 +163,7 @@ function NoScene({ d, act, busy, error, me, friend }: { d: TableData; act: Do; b
         <div className="empty">
           {error && <p className="err" role="alert">{error}</p>}
           {recap.length > 0 && <div className="recap"><h3>Since you were last here</h3>{recap.map((s) => <p key={s.id}>{s.body}</p>)}</div>}
-          {me.dead ? <h2>{me.name}&apos;s story has ended.</h2> : me.day_done ? (
+          {me.dead ? <><h2>{me.name}&apos;s story has ended.</h2><p>Their deeds stay part of this world. You can enter it again as someone new.</p><div><button className="btn" disabled={busy} onClick={() => { if (confirm(`Say goodbye to ${me.name} and make a new character?`)) act({ type: "retire", campaign: d.campaign.id }); }}>Make a new character</button></div></> : me.day_done ? (
             <><h2>The day is done.</h2><p>{friend ? `Day ${d.campaign.day + 1} opens when ${friend.name} finishes day ${d.campaign.day}. You have up to ${d.campaign.catch_up_days} days to wait before you can move on.` : "The next day opens on its own."}</p></>
           ) : (
             <>
@@ -174,8 +190,8 @@ function NoScene({ d, act, busy, error, me, friend }: { d: TableData; act: Do; b
 
 function Journal({ d }: { d: TableData }) {
   const kinds = [["quest", "Quests"], ["person", "People"], ["place", "Places"], ["note", "Notes"]] as const;
-  if (!d.journal.length) return <p>Your journal fills in as your character learns things.</p>;
-  return <>{kinds.map(([k, label]) => { const list = d.journal.filter((j) => j.kind === k); return list.length ? <div key={k}><h3>{label}</h3>{list.map((j) => <details key={j.id}><summary>{j.name}</summary><p>{j.body}</p></details>)}</div> : null; })}
+  if (!d.journal.length && !d.met.length) return <p>Your journal fills in as your character learns things.</p>;
+  return <>{d.met.length > 0 && <div><h3>Faces</h3><div className="faces">{d.met.map((f) => <figure key={f.character_id + f.npc_id}><a href={`/api/image/npc/${f.npc_id}`} target="_blank" rel="noreferrer"><NpcFace id={f.npc_id} name={f.shown_as} size="token" /></a><figcaption>{f.shown_as}</figcaption></figure>)}</div></div>}{kinds.map(([k, label]) => { const list = d.journal.filter((j) => j.kind === k); return list.length ? <div key={k}><h3>{label}</h3>{list.map((j) => <details key={j.id}><summary>{j.name}</summary><p>{j.body}</p></details>)}</div> : null; })}
     {d.summaries.length > 0 && <div><h3>The story so far</h3>{d.summaries.map((s) => <details key={s.id}><summary>Day {s.day}</summary><p>{s.body}</p></details>)}</div>}</>;
 }
 

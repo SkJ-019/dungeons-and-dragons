@@ -1,0 +1,374 @@
+[
+ {
+  "name": "Bettany Crock",
+  "role": "innkeeper",
+  "manner": "counts everything twice, hums off-key",
+  "wants": "a night with no broken cups"
+ },
+ {
+  "name": "Hob Tarley",
+  "role": "innkeeper",
+  "manner": "whispers as if the beds can hear",
+  "wants": "to sell the inn and never cook again"
+ },
+ {
+  "name": "Oda Fennimore",
+  "role": "cook",
+  "manner": "shouts recipes as greetings",
+  "wants": "one proper spice from the south"
+ },
+ {
+  "name": "Jessamy Pike",
+  "role": "barmaid",
+  "manner": "bets on everything",
+  "wants": "enough to buy a boat"
+ },
+ {
+  "name": "Dunstan Vale",
+  "role": "blacksmith",
+  "manner": "answers only after three hammer blows",
+  "wants": "an apprentice who stays"
+ },
+ {
+  "name": "Marta Irons",
+  "role": "blacksmith",
+  "manner": "laughs at bad swords",
+  "wants": "ore that isn't full of slag"
+ },
+ {
+  "name": "Pell Oakham",
+  "role": "carpenter",
+  "manner": "touches every doorframe",
+  "wants": "to build one thing that lasts"
+ },
+ {
+  "name": "Sunniva Rask",
+  "role": "tanner",
+  "manner": "knows she smells and dares you to say so",
+  "wants": "better pelts than hares"
+ },
+ {
+  "name": "Lettice Moor",
+  "role": "weaver",
+  "manner": "finishes other people's sentences wrongly",
+  "wants": "loom silk"
+ },
+ {
+  "name": "Gaffer Wick",
+  "role": "candlemaker",
+  "manner": "blinks rarely",
+  "wants": "to know who steals the stubs"
+ },
+ {
+  "name": "Corin Ashby",
+  "role": "guild clerk",
+  "manner": "stamps things for emphasis",
+  "wants": "a form filled in correctly, once"
+ },
+ {
+  "name": "Yevane Trill",
+  "role": "guild clerk",
+  "manner": "remembers every name, forgives nothing",
+  "wants": "promotion out of the front desk"
+ },
+ {
+  "name": "Brannock Hale",
+  "role": "contract broker",
+  "manner": "talks to your purse",
+  "wants": "ten silver on every deal"
+ },
+ {
+  "name": "Mother Quince",
+  "role": "healer",
+  "manner": "scolds the wound, not the patient",
+  "wants": "clean bandages and quiet"
+ },
+ {
+  "name": "Tobin Leech",
+  "role": "barber-surgeon",
+  "manner": "too cheerful",
+  "wants": "a skeleton for teaching"
+ },
+ {
+  "name": "Sister Amity",
+  "role": "village priest",
+  "manner": "blushes at her own sermons",
+  "wants": "the roof mended before winter"
+ },
+ {
+  "name": "Father Orrin",
+  "role": "priest",
+  "manner": "falls asleep mid-blessing",
+  "wants": "to be forgiven by his brother"
+ },
+ {
+  "name": "Sergeant Maud Bell",
+  "role": "town guard",
+  "manner": "chews cloves, misses nothing",
+  "wants": "two more guards and a pay rise"
+ },
+ {
+  "name": "Wat Hollis",
+  "role": "town guard",
+  "manner": "terrified of dogs",
+  "wants": "to be thought brave"
+ },
+ {
+  "name": "Ilse Corran",
+  "role": "gate guard",
+  "manner": "asks riddles instead of papers",
+  "wants": "someone to answer the third one"
+ },
+ {
+  "name": "Captain Roake",
+  "role": "watch captain",
+  "manner": "speaks softly, stands too close",
+  "wants": "the smugglers' ledger"
+ },
+ {
+  "name": "Reeve Alban Stoat",
+  "role": "village head",
+  "manner": "apologises before ordering",
+  "wants": "a quiet harvest"
+ },
+ {
+  "name": "Dame Hester Lyle",
+  "role": "landowner",
+  "manner": "hard of hearing when it suits",
+  "wants": "her south field drained"
+ },
+ {
+  "name": "Ansel Croft",
+  "role": "farmer",
+  "manner": "names his pigs after nobles",
+  "wants": "the gnashers out of the barley"
+ },
+ {
+  "name": "Nan Barrow",
+  "role": "farmer",
+  "manner": "gives food before questions",
+  "wants": "her son back from the levy"
+ },
+ {
+  "name": "Petra Longacre",
+  "role": "beekeeper",
+  "manner": "moves very slowly",
+  "wants": "to find the wild queen"
+ },
+ {
+  "name": "Jory Flint",
+  "role": "miner",
+  "manner": "taps walls out of habit",
+  "wants": "to never go below again"
+ },
+ {
+  "name": "Ketta Dross",
+  "role": "prospector",
+  "manner": "lies about where she's been",
+  "wants": "a partner who won't ask"
+ },
+ {
+  "name": "Fenn Waterby",
+  "role": "ferryman",
+  "manner": "charges by mood",
+  "wants": "news of the far bank"
+ },
+ {
+  "name": "Salla Reed",
+  "role": "fisher",
+  "manner": "argues with the river",
+  "wants": "the lamp eel that took her net"
+ },
+ {
+  "name": "Old Tansy",
+  "role": "herb gatherer",
+  "manner": "smells you before greeting",
+  "wants": "to teach someone before she forgets"
+ },
+ {
+  "name": "Hake Dorrin",
+  "role": "hunter",
+  "manner": "apologises to tracks",
+  "wants": "the elder mosswolf left alone"
+ },
+ {
+  "name": "Sabine Rook",
+  "role": "trapper",
+  "manner": "never faces away from a door",
+  "wants": "safe passage past the border"
+ },
+ {
+  "name": "Mirko Wainwright",
+  "role": "carter",
+  "manner": "knows every pothole by name",
+  "wants": "company on the road"
+ },
+ {
+  "name": "Delphine Carrow",
+  "role": "caravan master",
+  "manner": "maps by taste of dust",
+  "wants": "guards who don't drink"
+ },
+ {
+  "name": "Uncle Sorrel",
+  "role": "horse trader",
+  "manner": "compliments horses, insults riders",
+  "wants": "the pale marbled horse"
+ },
+ {
+  "name": "Ginny Latch",
+  "role": "peddler",
+  "manner": "sells by daring you not to buy",
+  "wants": "gossip worth a ribbon"
+ },
+ {
+  "name": "Zora Mintcastle",
+  "role": "apothecary",
+  "manner": "labels everything, including people",
+  "wants": "glass dust"
+ },
+ {
+  "name": "Thaddeus Grume",
+  "role": "curio dealer",
+  "manner": "won't sell what he likes",
+  "wants": "an honest appraisal"
+ },
+ {
+  "name": "Isolde Wren",
+  "role": "bookbinder",
+  "manner": "reads your letters by the creases",
+  "wants": "a book nobody has opened"
+ },
+ {
+  "name": "Master Plimsoll",
+  "role": "schoolteacher",
+  "manner": "corrects the dying",
+  "wants": "one pupil better than him"
+ },
+ {
+  "name": "Emmet Gray",
+  "role": "scribe",
+  "manner": "ink to the elbow, never smudges",
+  "wants": "to write something of his own"
+ },
+ {
+  "name": "Fiddler Joan",
+  "role": "street musician",
+  "manner": "plays your mood back at you",
+  "wants": "a string that won't snap"
+ },
+ {
+  "name": "Razz",
+  "role": "pickpocket, twelve",
+  "manner": "talks like a lawyer",
+  "wants": "boots that fit"
+ },
+ {
+  "name": "Nettie and Nob",
+  "role": "orphan twins",
+  "manner": "share one sentence between them",
+  "wants": "to stay together"
+ },
+ {
+  "name": "Crispin Vane",
+  "role": "failed adventurer",
+  "manner": "limps on the wrong leg sometimes",
+  "wants": "to be asked along"
+ },
+ {
+  "name": "Halda Stonehand",
+  "role": "mercenary",
+  "manner": "polite until paid",
+  "wants": "to retire to her sister's orchard"
+ },
+ {
+  "name": "Bastian Crow",
+  "role": "rival adventurer",
+  "manner": "one rank ahead and generous about it",
+  "wants": "a worthy rival"
+ },
+ {
+  "name": "Rosalind Ferrow",
+  "role": "rival adventurer",
+  "manner": "keeps score aloud",
+  "wants": "the same contract you want"
+ },
+ {
+  "name": "Kestrel Yarrow",
+  "role": "scout for hire",
+  "manner": "points instead of speaking",
+  "wants": "a map of the north"
+ },
+ {
+  "name": "Grigor Vat",
+  "role": "brewer",
+  "manner": "tests everyone's palate",
+  "wants": "clean well water"
+ },
+ {
+  "name": "Philippa Sloe",
+  "role": "wedding planner",
+  "manner": "weeps at seating plans",
+  "wants": "flowers out of season"
+ },
+ {
+  "name": "Old Man Tuck",
+  "role": "tavern regular",
+  "manner": "tells one true story a night",
+  "wants": "someone to notice which"
+ },
+ {
+  "name": "Lord Percival Dunmere",
+  "role": "minor noble",
+  "manner": "collects scandals, causes none",
+  "wants": "to matter"
+ },
+ {
+  "name": "Lady Oriel Dunmere",
+  "role": "minor noble",
+  "manner": "runs everything in his name",
+  "wants": "a discreet pair of hands"
+ },
+ {
+  "name": "Steward Finch",
+  "role": "noble's steward",
+  "manner": "bows to the furniture",
+  "wants": "the missing silver before the mistress asks"
+ },
+ {
+  "name": "Magistrate Vell",
+  "role": "judge",
+  "manner": "eats while sentencing",
+  "wants": "a case that isn't about fences"
+ },
+ {
+  "name": "Tam the Less",
+  "role": "gravedigger",
+  "manner": "cheerful, practical",
+  "wants": "whoever keeps digging up row nine"
+ },
+ {
+  "name": "Widow Ashdown",
+  "role": "landlady",
+  "manner": "rents to anyone her cat likes",
+  "wants": "rent in coin, not stories"
+ },
+ {
+  "name": "Hedge-witch Bryony",
+  "role": "hedge-witch",
+  "manner": "trades only in odd numbers",
+  "wants": "a secret you haven't told"
+ },
+ {
+  "name": "Osric Pale",
+  "role": "fence",
+  "manner": "never touches the goods himself",
+  "wants": "one honest customer"
+ },
+ {
+  "name": "Mistress Coil",
+  "role": "smuggler",
+  "manner": "dresses like a nun",
+  "wants": "the tide table the watch uses"
+ }
+]

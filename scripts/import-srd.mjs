@@ -63,7 +63,7 @@ await save("classes", classes.map((c) => ({
 
 await save("levels", levels.filter((l) => l.class && !l.subclass).map((l) => ({
   cls: l.class.index, level: l.level, prof: l.prof_bonus,
-  features: (l.features ?? []).map((f) => f.index),
+  features: (l.features ?? []).map((f) => f.index), spec: l.class_specific ?? null,
   cantrips: l.spellcasting?.cantrips_known ?? 0,
   prepared: l.spellcasting?.prepared_spells ?? l.spellcasting?.spells_known ?? 0,
   slots: Array.from({ length: 9 }, (_, i) => l.spellcasting?.[`spell_slots_level_${i + 1}`] ?? 0),

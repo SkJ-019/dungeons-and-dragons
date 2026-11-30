@@ -2,14 +2,15 @@ import { z } from "zod";
 import { armorInfo, attacks, formatCp, formatTime, mod, profBonus, saveMod, skillMod, spellStats, XP_FOR_LEVEL } from "./character";
 import { type Adv, combineAdv, cryptoRng, rollD20, rollDice, type Rng } from "./dice";
 import { ABILITIES, type Ability, ABILITY_NAMES, EQUIPMENT, FEATS, FEATURES, find, SKILLS, SPELLS, titleCase } from "./srd";
-import type { Campaign, Character, Fact, Item, JournalEntry, Message, Npc, RollData, Scene } from "./types";
+import type { Art, Campaign, Character, Fact, Item, JournalEntry, Message, Met, Npc, RollData, Scene } from "./types";
+import { ART_HARVEST, CREATURES, xpForCr } from "./world";
 import monstersJson from "@/data/srd/monsters.json";
 
-type Monster = { index: string; name: string; size: string; type: string; cr: number; ac: number; hp: number; speed: Record<string, string>; str: number; dex: number; con: number; int: number; wis: number; cha: number; traits: { name: string; desc: string }[]; actions: { name: string; desc: string }[] };
+type Monster = { index: string; name: string; size: string; type: string; cr: number; xp: number; ac: number; hp: number; speed: Record<string, string>; str: number; dex: number; con: number; int: number; wis: number; cha: number; traits: { name: string; desc: string }[]; actions: { name: string; desc: string }[] };
 const MONSTERS = monstersJson as unknown as Monster[];
 export const LAST_MINUTE = 1439;
 
-export interface GameState { campaign: Campaign; scene: Scene; characters: Character[]; items: Item[]; npcs: Npc[]; lastId: number }
+export interface GameState { campaign: Campaign; scene: Scene; characters: Character[]; items: Item[]; npcs: Npc[]; lastId: number; art?: Art[]; usedArt?: string[]; met?: Met[] }
 
 const ability = z.enum(["str", "dex", "con", "int", "wis", "cha"]);
 const adv = z.enum(["none", "advantage", "disadvantage"]).default("none");
@@ -29,6 +30,7 @@ export const TOOLS = {
   lookup: { now: true, desc: "Look up 2024 rules text. Use sparingly.", schema: z.object({ kind: z.enum(["spell", "monster", "item", "feature"]), name: z.string() }) },
   apply_damage: { now: true, desc: "Damage from traps, spells, falls and so on. Not for attacks, which apply their own damage.", schema: z.object({ target: who, dice: text(30), type: text(20), half: z.boolean().default(false), reason: text(120) }) },
   heal: { now: true, desc: "Restore hit points.", schema: z.object({ target: who, dice: text(30), reason: text(120) }) },
+  harvest: { now: true, desc: "A character takes useful parts from a defeated creature. Rolls Survival and hands over whatever it yields.", schema: z.object({ character: pc, creature: text(60) }) },
   use_feature: { now: true, desc: "Spend uses of a limited feature listed on the sheet.", schema: z.object({ character: pc, feature: z.string(), amount: z.number().int().min(1).max(100).default(1) }) },
   short_rest: { now: true, desc: "One-hour short rest, only when the player chose it. Spends the hit dice they asked for.", schema: z.object({ character: pc, hit_dice: z.number().int().min(0).max(20) }) },
   set_condition: { now: false, desc: "Add or remove a condition.", schema: z.object({ target: who, condition: text(40), active: z.boolean() }) },
@@ -38,7 +40,8 @@ export const TOOLS = {
   change_money: { now: false, desc: "Add or spend money in copper pieces (1 gp = 100 cp). Negative spends.", schema: z.object({ character: pc, cp: z.number().int(), reason: text(120) }) },
   award_xp: { now: false, desc: "Award experience to one character.", schema: z.object({ character: pc, amount: z.number().int().min(1).max(5000), reason: text(120) }) },
   grant_inspiration: { now: false, desc: "Grant Heroic Inspiration.", schema: z.object({ character: pc }) },
-  save_npc: { now: false, desc: "Create or update an NPC so they stay consistent. Set srd to base stats on a rulebook creature.", schema: z.object({ name: text(60), description: z.string().max(600).optional(), secret: z.string().max(600).optional(), attitude: z.string().max(300).optional(), location: z.string().max(120).optional(), srd: z.string().optional(), ac: z.number().int().min(1).max(30).optional(), max_hp: z.number().int().min(1).max(1000).optional() }) },
+  save_npc: { now: false, desc: "Create or update an NPC so they stay consistent. Set srd to a COMMON CREATURES slug or a rulebook creature for its stats.", schema: z.object({ name: text(60), description: z.string().max(600).optional(), secret: z.string().max(600).optional(), attitude: z.string().max(300).optional(), location: z.string().max(120).optional(), srd: z.string().optional(), art: z.string().optional().describe("Slug from the ART LIBRARY, to give them a face"), ac: z.number().int().min(1).max(30).optional(), max_hp: z.number().int().min(1).max(1000).optional() }) },
+  show_npc: { now: false, desc: "Show an NPC's picture the first time the characters see them. Use shown_as when they don't know the name yet, like 'the hooded rider'.", schema: z.object({ name: text(60), shown_as: z.string().trim().max(60).optional() }) },
   record_fact: { now: false, desc: "Record something true about the world that must stay consistent: an event, place, faction, deal, promise or secret.", schema: z.object({ kind: z.enum(["event", "place", "faction", "promise", "secret", "lore"]), name: text(80), body: text(800) }) },
   write_journal: { now: false, desc: "Add or update what a player character knows: a person, place, quest or note. Only what they have perceived.", schema: z.object({ character: pc, kind: z.enum(["person", "place", "quest", "note"]), name: text(80), body: text(600) }) },
   set_scene: { now: false, desc: "Update the scene title or location when it changes.", schema: z.object({ title: text(80).optional(), location: text(120).optional() }) },
@@ -47,6 +50,8 @@ export type ToolName = keyof typeof TOOLS;
 type Args<T extends ToolName> = z.output<(typeof TOOLS)[T]["schema"]>;
 type NewMessage = { kind: Message["kind"]; character_id?: string | null; body: string; data?: RollData | Record<string, unknown> };
 
+/** Whole-word, case-sensitive, so a name that's also an ordinary word doesn't match by accident. */
+const names = (text: string, name: string) => new RegExp(`(?<!\\p{L})${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "u").test(text);
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** One DM turn. Works on copies; nothing is saved until the caller commits `changes()`. */
@@ -55,11 +60,15 @@ export class Turn {
   readonly messages: NewMessage[] = [];
   readonly facts: Fact[] = [];
   readonly journal: JournalEntry[] = [];
+  /** How many bookkeeping calls succeeded this turn. */
+  filed = 0;
+  private met: Met[];
+  private newMet: Met[] = [];
   private deleted = new Set<string>();
   private dirtyItems = new Set<string>();
   private dirtyNpcs = new Set<string>();
 
-  constructor(state: GameState, private rng: Rng = cryptoRng) { this.s = structuredClone(state); }
+  constructor(state: GameState, private rng: Rng = cryptoRng) { this.s = structuredClone(state); this.met = [...(this.s.met ?? [])]; }
 
   /** Runs one tool call. Bad input comes back as an error the model can correct. */
   call(name: string, raw: unknown): { ok: boolean; result: unknown } {
@@ -69,7 +78,9 @@ export class Turn {
     if (!parsed.success) return { ok: false, result: { error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") } };
     try {
       const fn = (this as unknown as Record<string, (a: unknown) => unknown>)[`t_${name}`];
-      return { ok: true, result: fn.call(this, parsed.data) ?? { done: true } };
+      const result = fn.call(this, parsed.data) ?? { done: true };
+      if (!tool.now) this.filed++;
+      return { ok: true, result };
     } catch (e) { return { ok: false, result: { error: (e as Error).message } }; }
   }
 
@@ -77,7 +88,7 @@ export class Turn {
     return {
       campaign_id: this.s.campaign.id, scene_id: this.s.scene.id, last_id: this.s.lastId,
       characters: this.s.characters, items: this.s.items.filter((i) => this.dirtyItems.has(i.id)), items_deleted: [...this.deleted],
-      npcs: this.s.npcs.filter((n) => this.dirtyNpcs.has(n.id)), facts: this.facts, journal: this.journal, messages: this.messages,
+      npcs: this.s.npcs.filter((n) => this.dirtyNpcs.has(n.id)), met: this.newMet, facts: this.facts, journal: this.journal, messages: this.messages,
       scene: { title: this.s.scene.title, location: this.s.scene.location, minute: this.s.scene.minute },
     };
   }
@@ -137,7 +148,7 @@ export class Turn {
     this.log({ label: `${ABILITY_NAMES[a.ability]} save`, who: (c ?? n!).name, rolls: r.rolls, adv: ad, parts: [{ label: "Bonus", value: m }], total: r.total, vs: { label: "DC", value: a.dc }, outcome: success ? "Success" : autoFail ? "Fails automatically" : "Failure", good: c ? success : !success, note: a.reason }, c?.id);
     return { total: r.total, success };
   }
-  private npcMod(n: Npc, a: Ability) { const m = MONSTERS.find((x) => x.index === n.srd); return m ? mod(m[a]) : 0; }
+  private npcMod(n: Npc, a: Ability) { const base = CREATURES.find((x) => x.slug === n.srd)?.base ?? n.srd; const m = MONSTERS.find((x) => x.index === base); return m ? mod(m[a]) : 0; }
 
   t_player_attack(a: Args<"player_attack">) {
     const c = this.pc(a.character); this.conscious(c);
@@ -162,7 +173,8 @@ export class Turn {
     let ad = this.d20Adv(c, a.advantage, "attack", ab);
     if (n.conditions.some((x) => ["blinded", "paralyzed", "petrified", "restrained", "stunned", "unconscious"].includes(x))) ad = combineAdv(ad, "advantage");
     const r = rollD20(bonus, ad, this.rng);
-    const crit = r.natural === 20, hit = crit || (r.natural !== 1 && r.total >= n.ac);
+    const critOn = !spell && c.choices.subclass === "champion" ? 19 : 20;
+    const crit = r.natural >= critOn, hit = crit || (r.natural !== 1 && r.total >= n.ac);
     this.log({ label: `${name} attack`, who: c.name, rolls: r.rolls, adv: ad, parts: [{ label: "Bonus", value: bonus }], total: r.total, vs: { label: `${n.name}'s AC`, value: n.ac }, outcome: crit ? "Critical hit" : hit ? "Hit" : "Miss", good: hit }, c.id);
     if (!hit) return { hit: false };
     const d = rollDice(damage + (a.extra_damage ? `+${a.extra_damage}` : ""), this.rng, crit);
@@ -248,9 +260,12 @@ export class Turn {
   }
   private hurtNpc(n: Npc, amount: number) {
     n.hp = Math.max(0, n.hp - Math.max(0, amount));
-    if (n.hp === 0) n.dead = true;
     this.dirtyNpcs.add(n.id);
-    return { npc_hp: `${n.hp}/${n.max_hp}`, defeated: n.dead };
+    if (n.hp > 0 || n.dead) return { npc_hp: `${n.hp}/${n.max_hp}`, defeated: n.dead };
+    n.dead = true;
+    const alive = this.s.characters.filter((c) => !c.dead), each = alive.length ? Math.floor(this.xpOf(n) / alive.length) : 0;
+    if (each) { for (const c of alive) c.xp += each; this.note(`${n.name} is defeated. ${alive.map((c) => c.name).join(" and ")} ${alive.length > 1 ? "each gain" : "gains"} ${each} XP.`); }
+    return { npc_hp: `0/${n.max_hp}`, defeated: true, xp_already_awarded: each, ...(this.harvestOf(n).length ? { can_be_harvested: true } : {}) };
   }
   t_apply_damage(a: Args<"apply_damage">) {
     const { c, n } = this.target(a.target);
@@ -320,8 +335,7 @@ export class Turn {
     }
     c.hp = Math.min(c.max_hp, c.hp + healed);
     for (const u of Object.values(c.uses)) if (u.reset === "short") u.used = 0;
-    if (c.uses["Second Wind"]) c.uses["Second Wind"].used = Math.max(0, c.uses["Second Wind"].used - 1);
-    if (c.uses["Rage"]) c.uses["Rage"].used = Math.max(0, c.uses["Rage"].used - 1);
+    for (const k of ["Second Wind", "Rage", "Channel Divinity", "Wild Shape"]) if (c.uses[k]) c.uses[k].used = Math.max(0, c.uses[k].used - 1);
     if (c.class === "warlock") for (const s of Object.values(c.slots)) s.used = 0;
     this.move(60);
     return { hp: `${c.hp}/${c.max_hp}`, time: formatTime(this.s.scene.minute) };
@@ -377,21 +391,89 @@ export class Turn {
   t_grant_inspiration(a: Args<"grant_inspiration">) { const c = this.pc(a.character); c.inspiration = true; this.note(`${c.name} gains Heroic Inspiration.`, c.id); }
 
   // ---- world memory ------------------------------------------------------
+  private artOf(n: Npc) { return this.s.art?.find((x) => x.id === n.art_id); }
+  private xpOf(n: Npc): number {
+    const cr = this.artOf(n)?.cr ?? CREATURES.find((x) => x.slug === n.srd)?.cr;
+    return cr != null ? xpForCr(cr) : MONSTERS.find((x) => x.index === n.srd)?.xp ?? 0;
+  }
+  private harvestOf(n: Npc) { return ART_HARVEST[this.artOf(n)?.slug ?? ""] ?? CREATURES.find((x) => x.slug === n.srd)?.harvest ?? []; }
+  t_harvest(a: Args<"harvest">) {
+    const c = this.pc(a.character); this.conscious(c);
+    const n = this.target(a.creature).n;
+    if (!n || !n.dead) throw new Error("Only a defeated creature can be harvested.");
+    if (n.conditions.includes("harvested")) throw new Error(`${n.name} has already been harvested.`);
+    const parts = this.harvestOf(n);
+    if (!parts.length) throw new Error(`${n.name} has nothing useful to take.`);
+    const r = this.t_roll_check({ character: c.name, skill: "survival", ability: undefined, dc: 10, advantage: "none", reason: `Taking parts from ${n.name}` });
+    // A poor job still gets the first, easiest part.
+    const got = (r.success ? parts : parts.slice(0, 1)).map((p) => ({ ...p, qty: rollDice(p.dice, this.rng).total }));
+    for (const g of got) {
+      const have = this.myItems(c).find((i) => same(i.name, g.name));
+      if (have) { have.qty += g.qty; this.dirtyItems.add(have.id); }
+      else { const it: Item = { id: crypto.randomUUID(), campaign_id: c.campaign_id, character_id: c.id, srd: null, name: g.name, description: `Harvested. Sells for about ${formatCp(g.cp)} each.`, qty: g.qty, weight: 0.5, value_cp: g.cp, equipped: false }; this.s.items.push(it); this.dirtyItems.add(it.id); }
+    }
+    n.conditions.push("harvested"); this.dirtyNpcs.add(n.id);
+    this.move(10);
+    this.note(`${c.name} collects ${got.map((g) => (g.qty > 1 ? `${g.qty} × ${g.name}` : g.name)).join(", ")}.`, c.id);
+    return { collected: got.map((g) => ({ name: g.name, qty: g.qty, worth: formatCp(g.cp) })), success: r.success };
+  }
   t_save_npc(a: Args<"save_npc">) {
     if (this.s.characters.some((c) => same(c.name, a.name))) throw new Error("That's a player character's name.");
-    const m = a.srd ? find(MONSTERS, a.srd) : undefined;
     let n = this.s.npcs.find((x) => same(x.name, a.name));
+    let art: Art | undefined;
+    if (a.art && !n?.art_id) {
+      art = this.s.art?.find((x) => x.slug === a.art);
+      if (!art) throw new Error(`No art called "${a.art}" in the library.`);
+      if (art.mode === "specific" && (this.s.usedArt?.includes(art.id) || this.s.npcs.some((x) => x.art_id === art!.id))) throw new Error(`${art.name} is already in this campaign. Use them under that name.`);
+    }
+    const srd = a.srd ?? art?.srd;
+    const beast = a.srd && !art ? CREATURES.find((x) => same(x.slug, a.srd!) || same(x.name, a.srd!)) : undefined;
+    const m = srd && !beast ? find(MONSTERS, srd) : undefined;
+    if (beast && !n && !a.description) a = { ...a, description: beast.look };
+    // Library entries arrive with their own look and history; the DM's extra notes go on top.
+    if (art && !n) a = { ...a, description: a.description || art.look, secret: [art.lore, art.loot && `Carries: ${art.loot}`, a.secret].filter(Boolean).join(" ") };
     if (!n) {
-      n = { id: crypto.randomUUID(), name: a.name, description: "", secret: "", attitude: "", location: "", srd: m?.index ?? null, ac: a.ac ?? m?.ac ?? 10, hp: 0, max_hp: a.max_hp ?? m?.hp ?? 4, conditions: [], dead: false };
+      n = { id: crypto.randomUUID(), name: a.name, description: "", secret: "", attitude: "", location: "", srd: beast?.slug ?? m?.index ?? null, art_id: art?.id ?? null, ac: art?.ac ?? beast?.ac ?? a.ac ?? m?.ac ?? 10, hp: 0, max_hp: art?.max_hp ?? beast?.hp ?? a.max_hp ?? m?.hp ?? 4, conditions: [], dead: false };
       n.hp = n.max_hp;
       this.s.npcs.push(n);
     } else {
+      if (art) n.art_id = art.id;
       if (a.ac) n.ac = a.ac;
       if (a.max_hp) { n.max_hp = a.max_hp; n.hp = Math.min(n.hp, a.max_hp); }
     }
     for (const k of ["description", "secret", "attitude", "location"] as const) if (a[k] !== undefined) n[k] = a[k]!;
     this.dirtyNpcs.add(n.id);
-    return { saved: n.name, ac: n.ac, hp: `${n.hp}/${n.max_hp}` };
+    return { saved: n.name, ac: n.ac, hp: `${n.hp}/${n.max_hp}`, ...(art?.look ? { who: art.look, secret: art.lore } : {}), ...(art?.actions.length ? { actions: art.actions } : beast ? { actions: beast.actions } : m ? { actions: m.actions } : {}) };
+  }
+  t_show_npc(a: Args<"show_npc">) {
+    const n = this.s.npcs.find((x) => same(x.name, a.name));
+    if (!n) throw new Error(`Nobody called "${a.name}" is saved. Use save_npc first.`);
+    if (!n.art_id) return { note: "They have no picture." };
+    const shown_as = a.shown_as || n.name;
+    const fresh = this.s.characters.filter((c) => !this.met.some((x) => x.character_id === c.id && x.npc_id === n.id));
+    // Someone already met keeps their entry; learning the real name updates it.
+    const renamed = this.s.characters.filter((c) => this.met.some((x) => x.character_id === c.id && x.npc_id === n.id && x.shown_as !== shown_as));
+    for (const c of [...fresh, ...renamed]) {
+      const row: Met = { character_id: c.id, npc_id: n.id, user_id: c.owner_id, shown_as, day: this.s.scene.day };
+      this.met = [...this.met.filter((x) => !(x.character_id === c.id && x.npc_id === n.id)), row];
+      this.newMet = [...this.newMet.filter((x) => !(x.character_id === c.id && x.npc_id === n.id)), row];
+    }
+    if (fresh.length) this.messages.push({ kind: "system", body: "", data: { npc: n.id, name: shown_as } });
+  }
+  /** Saves any library character the DM named in the narration but forgot to save. */
+  saveNamed(narration: string) {
+    for (const a of this.s.art ?? []) {
+      if (a.mode !== "specific" || a.name.length < 4 || !names(narration, a.name)) continue;
+      if (this.s.usedArt?.includes(a.id) || this.s.npcs.some((n) => n.art_id === a.id)) continue;
+      this.call("save_npc", { name: a.name, art: a.slug, location: this.s.scene.location || undefined });
+    }
+  }
+  /** Shows anyone the DM named in the narration but forgot to show. */
+  showNamed(narration: string) {
+    for (const n of this.s.npcs) {
+      if (!n.art_id || !names(narration, n.name)) continue;
+      if (this.s.characters.some((c) => !this.met.some((x) => x.character_id === c.id && x.npc_id === n.id))) this.t_show_npc({ name: n.name });
+    }
   }
   t_record_fact(a: Args<"record_fact">) {
     this.facts.push({ ...a, witnesses: this.s.characters.map((c) => c.name).join(", "), day: this.s.scene.day, minute: this.s.scene.minute });
@@ -408,11 +490,19 @@ export class Turn {
   }
   t_lookup(a: Args<"lookup">) {
     if (a.kind === "spell") { const s = find(SPELLS, a.name); if (s) return { name: s.name, level: s.level, range: s.range, duration: s.duration, text: s.desc, higher: s.higher }; }
-    if (a.kind === "monster") { const m = find(MONSTERS, a.name); if (m) return m; }
+    if (a.kind === "monster") { const b = CREATURES.find((x) => same(x.slug, a.name) || same(x.name, a.name)); if (b) return b; const m = find(MONSTERS, a.name); if (m) return m; }
     if (a.kind === "item") { const e = find(EQUIPMENT, a.name); if (e) return { ...e, price: formatCp(e.cp) }; }
     if (a.kind === "feature") { const f = find(FEATURES, a.name) ?? find(FEATS, a.name); if (f) return { name: f.name, text: f.desc }; }
     throw new Error(`Nothing called "${a.name}" in the rules data.`);
   }
+}
+
+/** What an NPC can do in a fight, from the art library, the bestiary or the rulebook. */
+export function actionsOf(n: Npc, art?: Art[]): { name: string; desc: string }[] {
+  if (n.dead) return [];
+  const a = art?.find((x) => x.id === n.art_id)?.actions;
+  if (a?.length) return a;
+  return CREATURES.find((x) => x.slug === n.srd)?.actions ?? MONSTERS.find((x) => x.index === n.srd)?.actions.map((x) => ({ name: x.name, desc: x.desc })) ?? [];
 }
 
 /** The character sheet as the DM sees it. */

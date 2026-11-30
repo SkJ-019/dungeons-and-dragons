@@ -19,7 +19,7 @@ export function transcript(messages: Pick<Message, "kind" | "body" | "data" | "c
     if (m.kind === "dm") { const last = out.at(-1); if (last?.role === "model") last.text += `\n\n${m.body}`; else out.push({ role: "model", text: m.body, calls: [] }); }
     else if (m.kind === "player") user(`[${who}] ${m.body}`);
     else if (m.kind === "pass") user(`[${who} holds back this turn.]`);
-    else if (m.kind === "system") user(`(${m.body})`);
+    else if (m.kind === "system") { if (m.body) user(`(${m.body})`); }
     else { const d = m.data as RollData; user(`(Roll: ${d.who}, ${d.label}: ${d.total}${d.outcome ? `, ${d.outcome}` : ""})`); }
   }
   return out;
@@ -61,4 +61,28 @@ export async function runDm(o: { turn: Turn; system: string; context: string; hi
   }
   if (text) return text;
   throw new ModelError("The DM never finished narrating.", false);
+}
+
+const CLERK_TOOLS = new Set(["advance_time", "save_npc", "show_npc", "record_fact", "write_journal", "set_scene", "set_condition", "give_item", "remove_item", "change_money"]);
+export const CLERK_RULES = `You are the record keeper for a roleplaying campaign. You get the campaign state and what just happened. File it with tool calls only; never write prose.
+- save_npc for anyone named or likely to return who isn't saved yet. If someone clearly matches an ART LIBRARY entry, pass its slug as art, then show_npc.
+- write_journal for each character present who learned of an important person, place, quest or clue.
+- record_fact for lasting truths: deals, promises, places, deaths.
+- set_scene if the location changed or isn't set. advance_time by how long this took (talking about 10 minutes).
+- Items or money only if the narration clearly says they changed hands.
+Record only what the text says. Make all calls at once. If there is nothing to file, reply with the word none.`;
+
+/** When the DM narrates without filing anything, a cheaper model does the filing. Never fatal. */
+export async function fileForDm(o: { turn: Turn; context: string; recent: string; narration: string; models: string[]; onAttempt: (a: Attempt) => void; signal?: AbortSignal; generate?: Generate }) {
+  const r = await (o.generate ?? generate)([...o.models].reverse(), {
+    system: CLERK_RULES, tools: TOOL_DEFS.filter((t) => CLERK_TOOLS.has(t.name)), maxTokens: 4096, signal: o.signal,
+    entries: [{ role: "user", text: `${o.context}
+
+PLAYERS DID
+${o.recent || "(nothing yet)"}
+
+THE DM NARRATED
+${o.narration}` }],
+  }, o.onAttempt);
+  for (const c of r.calls) if (CLERK_TOOLS.has(c.name)) o.turn.call(c.name, c.args);
 }

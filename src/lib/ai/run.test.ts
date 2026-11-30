@@ -3,7 +3,7 @@ import { buildCharacter } from "../engine/character";
 import { Turn } from "../engine/turn";
 import type { Character } from "../engine/types";
 import { chain, generate, resetCooldowns, type Reply, type Request } from "./models";
-import { runDm, TOOL_DEFS, transcript } from "./run";
+import { fileForDm, runDm, TOOL_DEFS, transcript } from "./run";
 
 function turn(dice: number[] = []) {
   const b = buildCharacter({ name: "Ren", species: "dwarf", class: "barbarian", background: "soldier", scores: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 }, boosts: { str: 2, con: 1 }, skills: ["perception", "survival"], classKit: 0, bgKit: 0 });
@@ -41,6 +41,17 @@ describe("runDm", () => {
     expect(s.seen.at(-1)!.tools).toHaveLength(0);
   });
   it("rejects empty replies", async () => { await expect(run(turn(), script(reply("")))).rejects.toThrow(/empty/); });
+});
+
+describe("fileForDm", () => {
+  it("files what the DM forgot, and can't roll, damage or award anything", async () => {
+    const t = turn();
+    const s = script(reply("", [["save_npc", { name: "Hob" }], ["award_xp", { character: "Ren", amount: 500, reason: "x" }], ["apply_damage", { target: "Ren", dice: "9", type: "x", reason: "x" }]]));
+    await fileForDm({ turn: t, context: "", recent: "", narration: "Hob nods.", models: ["m"], onAttempt: () => {}, generate: s.generate });
+    expect(t.s.npcs).toHaveLength(1);
+    expect(t.s.characters[0]).toMatchObject({ xp: 0, hp: t.s.characters[0].max_hp });
+    expect(s.seen[0].tools.some((x) => x.name === "roll_check")).toBe(false);
+  });
 });
 
 describe("transcript", () => {

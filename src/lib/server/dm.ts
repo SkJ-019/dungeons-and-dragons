@@ -1,9 +1,9 @@
 import "server-only";
 import { type Attempt, chain, generate, ModelError } from "../ai/models";
 import { DM_RULES, stateBlock, SUMMARY_RULES } from "../ai/prompt";
-import { runDm, transcript } from "../ai/run";
+import { fileForDm, runDm, transcript } from "../ai/run";
 import { Turn } from "../engine/turn";
-import type { Campaign, Character, Item, Message, Npc, Scene } from "../engine/types";
+import type { Art, Campaign, Character, Item, Message, Met, Npc, Scene } from "../engine/types";
 import { type Db, HttpError, must } from "./db";
 
 const KEEP = 24; // recent messages the DM always sees in full
@@ -12,8 +12,8 @@ const TURN_MS = 200_000; // below the 4-minute lock expiry
 
 type Cue = "opening" | "reply" | "arrival";
 const CUES: Record<Cue, string> = {
-  opening: "(Open this scene. If no facts are recorded yet this is the start of the campaign: narrate the moment of arrival in the new world, immersive and unhurried, using each character's concept for who they were. No quest, no fight, and stop before anyone acts. Otherwise, set the scene where these characters plausibly are, given the facts.)",
-  reply: "(Run the turn.)",
+  opening: "(Open this scene. Reply with prose and, in the same reply, set_scene and any save_npc and write_journal calls. If no facts are recorded yet this is the start of the campaign: narrate the moment of arrival in the new world, immersive and unhurried, using each character's concept for who they were. No quest, no fight, and stop before anyone acts. Otherwise, set the scene where these characters plausibly are, given the facts.)",
+  reply: "(Run the turn. If you need rolls, request them now. Otherwise reply with the prose and, in the same reply, the bookkeeping calls: advance_time, plus save_npc, show_npc, write_journal or record_fact for anyone or anything new.)",
   arrival: "(A character has just joined this scene. Narrate their arrival in a few sentences, plausibly and without acting for them.)",
 };
 
@@ -35,7 +35,7 @@ export async function runTurn(db: Db, sceneId: string, campaignId: string, cue: 
     await db.from("ai_usage").insert(usage.splice(0).map((u) => ({ campaign_id: campaignId, purpose, model: u.model, tokens_in: u.tokensIn, tokens_out: u.tokensOut, error: u.error })));
   };
   try {
-    const [campaign, scene, members, everyone, npcs, facts, summaries, recent] = await Promise.all([
+    const [campaign, scene, members, everyone, npcs, facts, summaries, recent, art, usedArt, met] = await Promise.all([
       db.from("campaigns").select("*").eq("id", campaignId).single(),
       db.from("scenes").select("*").eq("id", sceneId).single(),
       db.from("scene_members").select("character_id").eq("scene_id", sceneId).is("left_at", null),
@@ -44,6 +44,9 @@ export async function runTurn(db: Db, sceneId: string, campaignId: string, cue: 
       db.from("facts").select("*").eq("campaign_id", campaignId).order("created_at", { ascending: false }).limit(120),
       db.from("summaries").select("body").eq("scene_id", sceneId).order("id", { ascending: false }).limit(6),
       db.from("messages").select("*").eq("scene_id", sceneId).eq("summarized", false).order("id", { ascending: false }).limit(100),
+      db.from("art").select("*").order("slug").limit(80),
+      db.from("npcs").select("art_id").eq("campaign_id", campaignId).not("art_id", "is", null),
+      db.from("met").select("character_id,npc_id,user_id,shown_as,day").eq("campaign_id", campaignId),
     ]);
     const all = must(everyone) as Character[];
     const ids = new Set((must(members) as { character_id: string }[]).map((m) => m.character_id));
@@ -52,14 +55,21 @@ export async function runTurn(db: Db, sceneId: string, campaignId: string, cue: 
     const items = must(await db.from("items").select("*").in("character_id", [...ids])) as Item[];
     const messages = (must(recent) as Message[]).reverse();
 
-    const state = { campaign: must(campaign) as Campaign, scene: must(scene) as Scene, characters, items, npcs: must(npcs) as Npc[], lastId: messages.at(-1)?.id ?? 0 };
+    const state = { campaign: must(campaign) as Campaign, scene: must(scene) as Scene, characters, items, npcs: must(npcs) as Npc[], lastId: messages.at(-1)?.id ?? 0, art: must(art) as Art[], usedArt: (must(usedArt) as { art_id: string }[]).map((x) => x.art_id), met: must(met) as Met[] };
     const turn = new Turn(state);
+    const context = stateBlock({ state, facts: must(facts).reverse(), others: all.filter((c) => !ids.has(c.id) && !c.retired), summaries: (must(summaries) as { body: string }[]).map((s) => s.body).reverse() });
+    const history = transcript(messages, Object.fromEntries(all.map((c) => [c.id, c.name])));
+    const started = Date.now();
     const narration = await runDm({
       turn, system: DM_RULES, models: chain(), cue: CUES[cue], onAttempt: (a) => usage.push(a), signal: AbortSignal.timeout(TURN_MS),
-      context: stateBlock({ state, facts: must(facts).reverse(), others: all.filter((c) => !ids.has(c.id)), summaries: (must(summaries) as { body: string }[]).map((s) => s.body).reverse() }),
-      history: transcript(messages, Object.fromEntries(all.map((c) => [c.id, c.name]))),
+      context, history: structuredClone(history),
     });
     turn.messages.push({ kind: "dm", body: narration });
+    const last = history.at(-1);
+    if (!turn.filed && Date.now() - started < 150_000)
+      await fileForDm({ turn, context, narration, recent: last?.role === "user" ? last.text : "", models: chain(), onAttempt: (a) => usage.push(a), signal: AbortSignal.timeout(45_000) }).catch((e) => console.error("filing failed", e));
+    turn.saveNamed(narration);
+    turn.showNamed(narration);
     const { error } = await db.rpc("commit_turn", { p: { ...turn.changes(), lock } });
     if (error) throw new Error(error.message);
     await logUsage("turn");

@@ -185,6 +185,9 @@ const hasArmorProf = (c: Character, cats: string[]) => {
   return (["light", "medium", "heavy"] as const).some((k) => cats.includes(`${k}-armor`) && p.some((x) => x.includes(k) && x.includes("armor")));
 };
 
+const hasStyle = (c: Character, style: string) => [c.choices["fighting style"]].flat().includes(style);
+const monkDie = (level: number) => (level >= 17 ? 12 : level >= 11 ? 10 : level >= 5 ? 8 : 6);
+
 export interface ArmorInfo { ac: number; stealthDis: boolean; untrained: boolean }
 export function armorInfo(c: Character, items: Item[]): ArmorInfo {
   const worn = items.filter((i) => i.character_id === c.id && i.equipped).map((i) => EQUIPMENT.find((e) => e.index === i.srd)).filter((e) => !!e);
@@ -195,10 +198,11 @@ export function armorInfo(c: Character, items: Item[]): ArmorInfo {
   if (armor?.ac) {
     const cap = armor.cats.includes("heavy-armor") ? 0 : armor.cats.includes("medium-armor") ? 2 : Infinity;
     ac = armor.ac.base + (cap === 0 ? 0 : Math.min(dex, cap));
-    if (c.choices["fighting style"] === "defense") ac += 1;
+    if (hasStyle(c, "defense")) ac += 1;
   } else {
     ac = 10 + dex;
     if (c.class === "barbarian") ac = Math.max(ac, 10 + dex + mod(c.abilities.con));
+    if (c.choices.subclass === "draconic-sorcery") ac = Math.max(ac, 10 + dex + mod(c.abilities.cha));
     if (c.class === "monk" && !shield) ac = Math.max(ac, 10 + dex + mod(c.abilities.wis));
   }
   return { ac: ac + (shield ? 2 : 0), stealthDis: !!armor?.stealthDis, untrained: !!armor && !hasArmorProf(c, armor.cats) };
@@ -217,12 +221,12 @@ export function attacks(c: Character, items: Item[]): Attack[] {
     const monk = c.class === "monk" && !ranged && (simple || light);
     const a = ranged ? dex : e.props.includes("finesse") || monk ? Math.max(str, dex) : str;
     const proficient = profs.some((x) => x.includes("weapon") && ((simple && x.includes("simple")) || (!simple && x.includes("martial") && (!/light|finesse/.test(x) || light || (x.includes("finesse") && e.props.includes("finesse"))))));
-    const style = ranged && c.choices["fighting style"] === "archery" ? 2 : 0;
+    const style = ranged && hasStyle(c, "archery") ? 2 : 0;
     const bothHands = e.versatile && !items.some((x) => x.character_id === c.id && x.equipped && x.srd === "shield");
-    return [{ name: i.name, bonus: a + (proficient ? p : 0) + style, damage: `${bothHands ? e.versatile : e.damage}${plus(a)}`, type: e.damageType ?? "", range: e.range?.long ? `${e.range.normal}/${e.range.long} ft` : `${e.range?.normal ?? 5} ft`, ranged }];
+    return [{ name: i.name, bonus: a + (proficient ? p : 0) + style, damage: `${monk && Number(e.damage.split("d")[1]) < monkDie(c.level) ? `1d${monkDie(c.level)}` : bothHands ? e.versatile : e.damage}${plus(a)}`, type: e.damageType ?? "", range: e.range?.long ? `${e.range.normal}/${e.range.long} ft` : `${e.range?.normal ?? 5} ft`, ranged }];
   });
   const fist = c.class === "monk" ? Math.max(str, dex) : str;
-  out.push({ name: "Unarmed strike", bonus: fist + p, damage: c.class === "monk" ? `1d6${plus(fist)}` : String(Math.max(1, 1 + fist)), type: "bludgeoning", range: "5 ft", ranged: false });
+  out.push({ name: "Unarmed strike", bonus: fist + p, damage: c.class === "monk" ? `1d${monkDie(c.level)}${plus(fist)}` : String(Math.max(1, 1 + fist)), type: "bludgeoning", range: "5 ft", ranged: false });
   return out;
 }
 

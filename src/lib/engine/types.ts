@@ -12,6 +12,7 @@ export interface Character {
   hp: number; max_hp: number; temp_hp: number; hit_die: number; hit_dice_left: number;
   speed: number; size: string; cp: number; inspiration: boolean; concentration: string | null; dead: boolean;
   minute: number; day_done: boolean; day_done_at: string | null; downtime: string | null; last_seen_at: string;
+  portrait?: string | null; retired?: boolean;
 }
 export interface Item {
   id: string; campaign_id: string; character_id: string; srd: string | null; name: string; description: string;
@@ -20,7 +21,14 @@ export interface Item {
 export interface Npc {
   id: string; name: string; description: string; secret: string; attitude: string; location: string;
   srd: string | null; ac: number; hp: number; max_hp: number; conditions: string[]; dead: boolean;
+  art_id?: string | null;
 }
+/** One entry in the shared art library. Never sent to players. */
+export interface Art {
+  id: string; slug: string; kind: "monster" | "npc"; mode: "specific" | "pool"; name: string; hook: string; look: string; lore: string;
+  tags: string[]; srd: string | null; cr: number | null; ac: number | null; max_hp: number | null; actions: { name: string; desc: string }[]; loot: string;
+}
+export interface Met { character_id: string; npc_id: string; user_id: string; shown_as: string; day: number }
 export interface Scene {
   id: string; campaign_id: string; title: string; location: string; day: number; minute: number;
   status: "gathering" | "active" | "closed"; open_to_join: boolean; created_by: string;
@@ -31,12 +39,13 @@ export interface SceneMember {
 }
 export interface Message {
   id: number; scene_id: string; kind: "player" | "pass" | "dm" | "roll" | "system";
-  character_id: string | null; body: string; data: RollData | Record<string, never>; created_at: string;
+  character_id: string | null; body: string; data: RollData | FaceData | Record<string, never>; created_at: string;
 }
 export interface RollData {
   label: string; who: string; rolls: number[]; parts: { label: string; value: number }[]; total: number;
   vs?: { label: string; value: number }; outcome?: string; good?: boolean; adv?: string; note?: string;
 }
+export interface FaceData { npc: string; name: string }
 export interface Fact { kind: string; name: string; body: string; witnesses: string; day: number; minute: number }
 export interface JournalEntry { character_id: string; user_id: string; kind: "person" | "place" | "quest" | "note"; name: string; body: string; day: number }
 export interface Campaign {
