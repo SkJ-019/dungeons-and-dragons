@@ -34,6 +34,9 @@ describe("runDm", () => {
     const t = turn(), s = script(reply("Ren pays.", [["change_money", { character: "Ren", cp: -999999, reason: "x" }]]), reply("done"));
     expect(await run(t, s)).toBe("Ren pays.");
   });
+  it("drops stray divider lines", async () => {
+    expect(await run(turn(), script(reply("It ends.\n\n***")))).toBe("It ends.");
+  });
   it("stops a model that never narrates", async () => {
     const t = turn(Array(20).fill(5));
     const s = script(...Array.from({ length: 5 }, () => reply("", [["roll_dice", { who: "x", dice: "1d6", reason: "y" }]])), reply("At last."));

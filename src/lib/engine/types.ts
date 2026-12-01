@@ -1,3 +1,4 @@
+import type { Combat } from "./grid";
 import type { Ability } from "./srd";
 
 export interface Character {
@@ -32,7 +33,7 @@ export interface Met { character_id: string; npc_id: string; user_id: string; sh
 export interface Scene {
   id: string; campaign_id: string; title: string; location: string; day: number; minute: number;
   status: "gathering" | "active" | "closed"; open_to_join: boolean; created_by: string;
-  last_dm_at: string | null; error: string | null; created_at: string;
+  last_dm_at: string | null; error: string | null; created_at: string; combat?: Combat | null;
 }
 export interface SceneMember {
   id: string; scene_id: string; character_id: string; user_id: string; ready: boolean; joined_at: string; left_at: string | null;

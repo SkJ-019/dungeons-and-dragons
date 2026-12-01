@@ -77,7 +77,7 @@ await save("equipment", equip.map((e) => ({
   index: e.index, name: e.name, cats: e.equipment_categories.map((c) => c.index),
   cp: e.cost ? Math.round(e.cost.quantity * (COIN[e.cost.unit] ?? 100)) : 0, weight: e.weight ?? 0,
   damage: e.damage?.damage_dice ?? null, damageType: e.damage?.damage_type?.index ?? null, versatile: e.two_handed_damage?.damage_dice ?? null,
-  range: e.range ?? null, props: (e.properties ?? []).map((p) => p.index), mastery: e.mastery?.index ?? null,
+  range: e.throw_range ?? e.range ?? null, props: (e.properties ?? []).map((p) => p.index), mastery: e.mastery?.index ?? null,
   ac: e.armor_class ?? null, strMin: e.str_minimum ?? 0, stealthDis: !!e.stealth_disadvantage,
 })));
 await save("spells", spells.map((s) => ({ index: s.index, name: s.name, level: s.level, school: s.school?.name, classes: s.classes.map((c) => c.index), time: s.casting_time, ritual: s.ritual, range: s.range, components: s.components, duration: s.duration, concentration: s.concentration, attack: s.attack_type ?? null, dmg: s.damage ?? null, dc: s.dc?.dc_type?.index ?? null, desc: clean(s.description), higher: clean(s.higher_level) })));

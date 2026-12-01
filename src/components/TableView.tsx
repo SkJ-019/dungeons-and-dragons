@@ -4,6 +4,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 
 import { formatTime } from "@/lib/engine/character";
 import { canLevel } from "@/lib/engine/levelup";
 import type { Campaign, Character, FaceData, Item, JournalEntry, Message, Met, RollData, Scene, SceneMember } from "@/lib/engine/types";
+import { Battle } from "./Battle";
 import { DayArc, LANTERNS } from "./DayArc";
 import { NpcFace, Portrait } from "./Face";
 import { LevelUp } from "./LevelUp";
@@ -84,24 +85,26 @@ function SceneView({ d, act, busy, error, now, scene, me, stint, locked }: { d: 
   const begun = msgs.some((m) => m.kind === "dm");
   const quiet = now - Date.parse(scene.last_dm_at ?? scene.created_at) > 600_000;
   const lastId = msgs.at(-1)?.id;
-  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lastId, running]);
+  const fighting = !!scene.combat;
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lastId, running, fighting]);
 
   const say = async () => { const body = draft.trim(); if (body && await act({ type: "say", scene: scene.id, body })) setDraft(""); };
   const key = (e: KeyboardEvent) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); say(); } };
 
   return (
-    <>
+    <div className={fighting ? "scene fight" : "scene"}>
       <div className="scenehead">
         <div><h2>{scene.title}</h2><p>{[scene.location, formatTime(scene.minute), others.length ? `with ${others.map((m) => name(m.character_id)).join(", ")}` : "on your own"].filter(Boolean).join(", ")}</p></div>
-        <button className="btn quiet small" disabled={busy || locked || (me.hp <= 0 && !me.dead)} onClick={() => act({ type: "leave_scene", scene: scene.id })}>Leave scene</button>
+        <button className="btn quiet small" disabled={busy || locked || (me.hp <= 0 && !me.dead) || (!!scene.combat && !me.dead)} onClick={() => act({ type: "leave_scene", scene: scene.id })}>Leave scene</button>
       </div>
       <div className="log" ref={log} role="log" aria-live="polite">
         {msgs.map((m) => <Entry key={m.id} m={m} c={d.characters.find((c) => c.id === m.character_id)} color={color(m.character_id)} />)}
         {scene.status === "gathering" && <p className="sys">{others.length ? `${others.map((m) => name(m.character_id)).join(", ")} is here. Begin when you're both ready.` : "Waiting for your friend to join. You can also begin now and let them arrive later."}</p>}
-        {running && <p className="thinking">The dungeon master is thinking</p>}
+        {running && <p className="thinking">{fighting && !stint.ready ? "Rolling" : "The dungeon master is thinking"}</p>}
         {!running && scene.error && <p className="err">{scene.error}</p>}
       </div>
-      <div className="compose">
+      {fighting && error && <p className="err fighterr" role="alert">{error}</p>}
+      {fighting ? (stint.ready && !running ? <div className="moves"><div className="row between"><span>The DM didn&apos;t answer.</span><button className="btn" disabled={busy || locked} onClick={() => act({ type: "run", scene: scene.id })}>Try again</button></div></div> : <Battle key={`${scene.combat!.round}:${scene.combat!.idx}`} {...{ d, scene, me, act, busy, locked, now }} />) : <div className="compose">
         {error && <p className="err" role="alert">{error}</p>}
         {scene.status === "gathering" ? <div><button className="btn" disabled={busy} onClick={() => act({ type: "begin_scene", scene: scene.id })}>Begin scene</button></div>
           : !begun ? <div className="row">{!running && <button className="btn" disabled={busy || locked} onClick={() => act({ type: "run", scene: scene.id })}>Ask the DM to open the scene</button>}</div>
@@ -122,8 +125,8 @@ function SceneView({ d, act, busy, error, now, scene, me, stint, locked }: { d: 
               </div>
             </>
           )}
-      </div>
-    </>
+      </div>}
+    </div>
   );
 }
 

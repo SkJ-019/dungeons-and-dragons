@@ -33,7 +33,7 @@ export function toolSchema(schema: z.ZodType): Json {
 async function post(url: string, headers: Record<string, string>, body: unknown, signal?: AbortSignal): Promise<Json> {
   let r: Response;
   try {
-    r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(40_000)]) : AbortSignal.timeout(40_000) });
+    r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(25_000)]) : AbortSignal.timeout(25_000) });
   } catch (e) { throw new ModelError(`Couldn't reach the model: ${(e as Error).message}`, true); }
   const text = await r.text();
   if (!r.ok) {
@@ -104,7 +104,8 @@ const PROVIDERS: Record<string, { key: string; run: (model: string, req: Request
   openrouter: { key: "OPENROUTER_API_KEY", run: openAiStyle("openrouter", "https://openrouter.ai/api/v1/chat/completions", "OPENROUTER_API_KEY") },
 };
 
-const DEFAULT_CHAIN = "gemini:gemini-4-hydrogen,gemini:gemini-3.8-flash,gemini:gemini-3.6-flash,gemini:gemini-3.5-flash-lite,gemini:gemini-3.1-flash-lite,mistral:mistral-large-latest,openrouter:openrouter/free";
+// The free tier allows about 20 requests a day for each Flash model, so several share the load before the lite ones.
+const DEFAULT_CHAIN = "gemini:gemini-4-hydrogen,gemini:gemini-3.8-flash,gemini:gemini-3.7-flash,gemini:gemini-3.6-flash,gemini:gemini-3.5-flash,gemini:gemini-3-flash-preview,gemini:gemini-3.5-flash-lite,gemini:gemini-3.1-flash-lite,mistral:mistral-large-latest,openrouter:openrouter/free";
 /** Models in order of preference, skipping providers with no key. */
 export function chain(list = process.env.DM_MODELS || DEFAULT_CHAIN): string[] {
   return list.split(",").map((s) => s.trim()).filter((s) => { const p = PROVIDERS[s.split(":")[0]]; return p && !!process.env[p.key]; });
@@ -120,7 +121,11 @@ export async function generate(models: string[], req: Request, onAttempt: (a: At
   if (!models.length) throw new ModelError("No AI key is set up. Add GEMINI_API_KEY to .env.local and restart.", false);
   let last: ModelError | undefined;
   const cooling = (m: string) => (coolUntil.get(m) ?? 0) > Date.now();
-  for (const m of [...models.filter((x) => !cooling(x)), ...models.filter(cooling)]) {
+  const queue = [...models.filter((x) => !cooling(x)), ...models.filter(cooling)], began = Date.now();
+  while (queue.length) {
+    // After half a minute of failures, stop hoping for a better model and use the quick ones.
+    const quick = Date.now() - began > 30_000 ? queue.findIndex((x) => /lite/.test(x)) : -1;
+    const m = queue.splice(Math.max(0, quick), 1)[0];
     if (req.signal?.aborted) break;
     const i = m.indexOf(":");
     try {

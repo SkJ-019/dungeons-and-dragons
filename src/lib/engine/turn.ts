@@ -3,6 +3,8 @@ import { armorInfo, attacks, formatCp, formatTime, mod, profBonus, saveMod, skil
 import { type Adv, combineAdv, cryptoRng, rollD20, rollDice, type Rng } from "./dice";
 import { ABILITIES, type Ability, ABILITY_NAMES, EQUIPMENT, FEATS, FEATURES, find, SKILLS, SPELLS, titleCase } from "./srd";
 import type { Art, Campaign, Character, Fact, Item, JournalEntry, Message, Met, Npc, RollData, Scene } from "./types";
+import { Fight } from "./combat";
+import { SETTINGS } from "./grid";
 import { ART_HARVEST, CREATURES, xpForCr } from "./world";
 import monstersJson from "@/data/srd/monsters.json";
 
@@ -33,6 +35,10 @@ export const TOOLS = {
   harvest: { now: true, desc: "A character takes useful parts from a defeated creature. Rolls Survival and hands over whatever it yields.", schema: z.object({ character: pc, creature: text(60) }) },
   use_feature: { now: true, desc: "Spend uses of a limited feature listed on the sheet.", schema: z.object({ character: pc, feature: z.string(), amount: z.number().int().min(1).max(100).default(1) }) },
   short_rest: { now: true, desc: "One-hour short rest, only when the player chose it. Spends the hit dice they asked for.", schema: z.object({ character: pc, hit_dice: z.number().int().min(0).max(20) }) },
+  start_combat: { now: true, desc: "Start a fight on the battle grid. Save every enemy with save_npc first. Code then runs initiative, positions, enemy turns and all combat dice.", schema: z.object({ setting: z.enum(SETTINGS as [string, ...string[]]), distance: z.enum(["close", "near", "far"]).default("near"), enemies: z.array(z.object({ name: text(60), shown_as: z.string().trim().max(60).optional().describe("What the players call them, if they don't know the name"), tactic: z.enum(["brute", "skirmisher", "ranged", "pack", "coward"]).default("brute") })).min(1).max(10), allies: z.array(z.object({ name: text(60) })).max(4).optional().describe("Saved NPCs fighting beside the players"), surprised: z.enum(["players", "enemies", "nobody"]).default("nobody"), deadly: z.boolean().default(false).describe("True only if the players knowingly picked a fight far beyond them"), reason: text(200) }) },
+  end_combat: { now: true, desc: "Stop a fight early: a surrender, a truce, a collapse, an interruption.", schema: z.object({ outcome: text(200) }) },
+  spend_action: { now: true, desc: "During a fight, use up part of a character's turn for something they described.", schema: z.object({ character: pc, what: z.enum(["action", "bonus action", "reaction"]) }) },
+  move_token: { now: false, desc: "During a fight, move someone on the grid (pushed, teleported, climbed).", schema: z.object({ name: who, x: z.number().int().min(0).max(30), y: z.number().int().min(0).max(30) }) },
   set_condition: { now: false, desc: "Add or remove a condition.", schema: z.object({ target: who, condition: text(40), active: z.boolean() }) },
   advance_time: { now: false, desc: "Move the scene clock forward. It can't pass the end of the day.", schema: z.object({ minutes: z.number().int().min(1).max(1439) }) },
   give_item: { now: false, desc: "Give an item to a player character.", schema: z.object({ character: pc, name: text(80), qty: z.number().int().min(1).max(1000).default(1), description: z.string().max(500).default(""), value_cp: z.number().int().min(0).optional() }) },
@@ -62,13 +68,15 @@ export class Turn {
   readonly journal: JournalEntry[] = [];
   /** How many bookkeeping calls succeeded this turn. */
   filed = 0;
+  /** Set when a fight ends, so the DM can narrate what follows. */
+  fightOver: { result: string; rounds: number; fled: string[]; enemies: string[] } | null = null;
   private met: Met[];
   private newMet: Met[] = [];
   private deleted = new Set<string>();
   private dirtyItems = new Set<string>();
   private dirtyNpcs = new Set<string>();
 
-  constructor(state: GameState, private rng: Rng = cryptoRng) { this.s = structuredClone(state); this.met = [...(this.s.met ?? [])]; }
+  constructor(state: GameState, readonly rng: Rng = cryptoRng) { this.s = structuredClone(state); this.met = [...(this.s.met ?? [])]; }
 
   /** Runs one tool call. Bad input comes back as an error the model can correct. */
   call(name: string, raw: unknown): { ok: boolean; result: unknown } {
@@ -78,7 +86,14 @@ export class Turn {
     if (!parsed.success) return { ok: false, result: { error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") } };
     try {
       const fn = (this as unknown as Record<string, (a: unknown) => unknown>)[`t_${name}`];
+      if (this.s.scene.combat) {
+        if (["npc_attack", "short_rest", "advance_time", "harvest", "start_combat"].includes(name)) throw new Error(name === "npc_attack" ? "Enemies act on their own turns; code runs them." : "Not during a fight.");
+        // Casting on the DM's say-so still costs the caster their action.
+        if (name === "cast_spell") { const a = parsed.data as Args<"cast_spell">; const sp = find(SPELLS, a.spell); new Fight(this).spend(this.pc(a.character).id, /bonus/i.test(sp?.time ?? "") ? "bonus action" : /reaction/i.test(sp?.time ?? "") ? "reaction" : "action"); }
+      }
+      this.payFor(name);
       const result = fn.call(this, parsed.data) ?? { done: true };
+      if (this.s.scene.combat) new Fight(this).sync();
       if (!tool.now) this.filed++;
       return { ok: true, result };
     } catch (e) { return { ok: false, result: { error: (e as Error).message } }; }
@@ -89,17 +104,17 @@ export class Turn {
       campaign_id: this.s.campaign.id, scene_id: this.s.scene.id, last_id: this.s.lastId,
       characters: this.s.characters, items: this.s.items.filter((i) => this.dirtyItems.has(i.id)), items_deleted: [...this.deleted],
       npcs: this.s.npcs.filter((n) => this.dirtyNpcs.has(n.id)), met: this.newMet, facts: this.facts, journal: this.journal, messages: this.messages,
-      scene: { title: this.s.scene.title, location: this.s.scene.location, minute: this.s.scene.minute },
+      scene: { title: this.s.scene.title, location: this.s.scene.location, minute: this.s.scene.minute, combat: this.s.scene.combat ?? null },
     };
   }
 
-  private pc(name: string): Character {
+  pc(name: string): Character {
     const c = this.s.characters.find((x) => same(x.name, name));
     if (!c) throw new Error(`"${name}" isn't a player character in this scene. Present: ${this.s.characters.map((x) => x.name).join(", ")}`);
     if (c.dead) throw new Error(`${c.name} is dead.`);
     return c;
   }
-  private target(name: string): { c: Character; n?: undefined } | { n: Npc; c?: undefined } {
+  target(name: string): { c: Character; n?: undefined } | { n: Npc; c?: undefined } {
     const c = this.s.characters.find((x) => same(x.name, name));
     if (c) return { c };
     const n = this.s.npcs.find((x) => same(x.name, name));
@@ -107,9 +122,9 @@ export class Turn {
     throw new Error(`Nobody called "${name}" is saved. Use save_npc first.`);
   }
   private conscious(c: Character) { if (c.hp <= 0) throw new Error(`${c.name} is at 0 HP and can't act.`); }
-  private log(data: RollData, character_id: string | null = null) { this.messages.push({ kind: "roll", character_id, body: "", data }); }
-  private note(body: string, character_id: string | null = null) { this.messages.push({ kind: "system", character_id, body }); }
-  private myItems(c: Character) { return this.s.items.filter((i) => i.character_id === c.id); }
+  log(data: RollData, character_id: string | null = null) { this.messages.push({ kind: "roll", character_id, body: "", data }); }
+  note(body: string, character_id: string | null = null) { this.messages.push({ kind: "system", character_id, body }); }
+  myItems(c: Character) { return this.s.items.filter((i) => i.character_id === c.id); }
   private d20Adv(c: Character, a: Adv, kind: "check" | "attack" | "save", ab?: Ability): Adv {
     const list: Adv[] = [a];
     const has = (x: string) => c.conditions.includes(x);
@@ -120,6 +135,47 @@ export class Turn {
     if (kind === "save" && ab === "dex" && has("restrained")) list.push("disadvantage");
     if (armorInfo(c, this.s.items).untrained && (ab === "str" || ab === "dex")) list.push("disadvantage");
     return combineAdv(...list);
+  }
+
+  /** What the players call someone: their name in this fight, the name they were introduced by, or their own. */
+  knownAs(n: Npc): string {
+    return this.s.scene.combat?.order.find((o) => o.id === n.id)?.name ?? this.met.find((m) => m.npc_id === n.id && this.s.characters.some((c) => c.id === m.character_id))?.shown_as ?? n.name;
+  }
+  touch(n: Npc) { this.dirtyNpcs.add(n.id); }
+  returnItem(d: Item) {
+    const have = this.s.items.find((i) => i.character_id === d.character_id && i.name === d.name);
+    if (have) { have.qty += d.qty; this.dirtyItems.add(have.id); }
+    else { this.s.items.push({ ...d }); this.deleted.delete(d.id); this.dirtyItems.add(d.id); }
+  }
+  private paid = false;
+  /** In a fight, anything the DM resolves for the current player costs their action, whether or not the DM remembered to say so. */
+  private payFor(name: string) {
+    const c = this.s.scene.combat;
+    if (!c || c.idx < 0 || this.paid) return;
+    if (["spend_action", "cast_spell", "player_attack"].includes(name)) { this.paid = true; return; }
+    if (!["roll_check", "roll_save", "apply_damage", "set_condition", "move_token", "heal", "roll_dice"].includes(name)) return;
+    if (c.now.action) c.now.action = false;
+    else if (c.now.bonus) c.now.bonus = false;
+    else throw new Error("They have no action left this turn, so nothing they try can have an effect. Narrate briefly that the moment is too rushed; talking is still fine.");
+    this.paid = true;
+  }
+  // ---- fights ------------------------------------------------------------
+  t_start_combat(a: Args<"start_combat">) {
+    const f = Fight.start(this, { ...a, setting: a.setting as never });
+    return { started: true, fight: f.describe(), note: "Narrate the moment the fight breaks out, in a short paragraph. Don't narrate anyone attacking yet: code runs the turns from here." };
+  }
+  t_end_combat(a: Args<"end_combat">) {
+    if (!this.s.scene.combat) throw new Error("There's no fight going on.");
+    new Fight(this).finish(a.outcome);
+    return { ended: true };
+  }
+  t_spend_action(a: Args<"spend_action">) {
+    if (!this.s.scene.combat) throw new Error("There's no fight going on.");
+    new Fight(this).spend(this.pc(a.character).id, a.what);
+  }
+  t_move_token(a: Args<"move_token">) {
+    if (!this.s.scene.combat) throw new Error("There's no fight going on.");
+    new Fight(this).place(a.name, a.x, a.y);
   }
 
   // ---- rolls -------------------------------------------------------------
@@ -145,13 +201,19 @@ export class Turn {
     const autoFail = (c ?? n!).conditions.some((x) => ["paralyzed", "stunned", "unconscious", "petrified"].includes(x)) && (a.ability === "str" || a.ability === "dex");
     const r = rollD20(m, ad, this.rng);
     const success = !autoFail && r.total >= a.dc;
-    this.log({ label: `${ABILITY_NAMES[a.ability]} save`, who: (c ?? n!).name, rolls: r.rolls, adv: ad, parts: [{ label: "Bonus", value: m }], total: r.total, vs: { label: "DC", value: a.dc }, outcome: success ? "Success" : autoFail ? "Fails automatically" : "Failure", good: c ? success : !success, note: a.reason }, c?.id);
+    this.log({ label: `${ABILITY_NAMES[a.ability]} save`, who: c ? c.name : this.knownAs(n!), rolls: r.rolls, adv: ad, parts: [{ label: "Bonus", value: m }], total: r.total, vs: { label: "DC", value: a.dc }, outcome: success ? "Success" : autoFail ? "Fails automatically" : "Failure", good: c ? success : !success, note: a.reason }, c?.id);
     return { total: r.total, success };
   }
   private npcMod(n: Npc, a: Ability) { const base = CREATURES.find((x) => x.slug === n.srd)?.base ?? n.srd; const m = MONSTERS.find((x) => x.index === base); return m ? mod(m[a]) : 0; }
 
   t_player_attack(a: Args<"player_attack">) {
     const c = this.pc(a.character); this.conscious(c);
+    if (this.s.scene.combat && !c.spells.some((i) => same(SPELLS.find((s) => s.index === i)!.name, a.attack))) {
+      // In a fight the grid decides range, cover and how many attacks are left.
+      const f = new Fight(this), o = f.find(a.target);
+      f.act(c.id, { op: "attack", weapon: a.attack, target: o.id });
+      return { resolved: true, see: this.messages.slice(-3).map((m) => (m.data as RollData | undefined)?.outcome ?? m.body) };
+    }
     const { n } = this.target(a.target);
     if (!n) throw new Error("player_attack only targets NPCs. Characters attacking each other need both players' consent.");
     if (n.dead) throw new Error(`${n.name} is already dead.`);
@@ -175,13 +237,13 @@ export class Turn {
     const r = rollD20(bonus, ad, this.rng);
     const critOn = !spell && c.choices.subclass === "champion" ? 19 : 20;
     const crit = r.natural >= critOn, hit = crit || (r.natural !== 1 && r.total >= n.ac);
-    this.log({ label: `${name} attack`, who: c.name, rolls: r.rolls, adv: ad, parts: [{ label: "Bonus", value: bonus }], total: r.total, vs: { label: `${n.name}'s AC`, value: n.ac }, outcome: crit ? "Critical hit" : hit ? "Hit" : "Miss", good: hit }, c.id);
+    this.log({ label: `${name} attack`, who: c.name, rolls: r.rolls, adv: ad, parts: [{ label: "Bonus", value: bonus }], total: r.total, vs: { label: `${this.knownAs(n)}'s AC`, value: n.ac }, outcome: crit ? "Critical hit" : hit ? "Hit" : "Miss", good: hit }, c.id);
     if (!hit) return { hit: false };
     const d = rollDice(damage + (a.extra_damage ? `+${a.extra_damage}` : ""), this.rng, crit);
     this.log({ label: `${name} damage`, who: c.name, rolls: d.rolls, parts: [{ label: d.expr, value: d.total }], total: Math.max(0, d.total), note: type }, c.id);
     return { hit: true, crit, damage: Math.max(0, d.total), ...this.hurtNpc(n, d.total) };
   }
-  private spendAmmo(c: Character, weapon: string) {
+  spendAmmo(c: Character, weapon: string) {
     const want = weapon.includes("bow") && !weapon.includes("crossbow") ? "arrow" : weapon.includes("crossbow") ? "bolt" : weapon.includes("sling") ? "bullet" : "needle";
     const ammo = this.myItems(c).find((i) => i.name.toLowerCase().includes(want));
     if (!ammo) throw new Error(`${c.name} has no ammunition for that.`);
@@ -199,11 +261,11 @@ export class Turn {
     if (atk.conditions.some((x) => ["blinded", "frightened", "poisoned", "prone", "restrained"].includes(x))) ad = combineAdv(ad, "disadvantage");
     const r = rollD20(a.bonus, ad, this.rng);
     const crit = r.natural === 20, hit = crit || (r.natural !== 1 && r.total >= ac);
-    this.log({ label: `${a.attack} attack`, who: atk.name, rolls: r.rolls, adv: ad, parts: [{ label: "Bonus", value: a.bonus }], total: r.total, vs: { label: `${t.name}'s AC`, value: ac }, outcome: crit ? "Critical hit" : hit ? "Hit" : "Miss", good: c ? !hit : undefined });
+    this.log({ label: `${a.attack} attack`, who: this.knownAs(atk), rolls: r.rolls, adv: ad, parts: [{ label: "Bonus", value: a.bonus }], total: r.total, vs: { label: `${c ? c.name : this.knownAs(n!)}'s AC`, value: ac }, outcome: crit ? "Critical hit" : hit ? "Hit" : "Miss", good: c ? !hit : undefined });
     if (!hit) return { hit: false };
     const d = rollDice(a.damage, this.rng, crit);
     const total = Math.max(0, d.total);
-    this.log({ label: `${a.attack} damage`, who: atk.name, rolls: d.rolls, parts: [{ label: d.expr, value: total }], total, note: a.damage_type, good: c ? false : undefined });
+    this.log({ label: `${a.attack} damage`, who: this.knownAs(atk), rolls: d.rolls, parts: [{ label: d.expr, value: total }], total, note: a.damage_type, good: c ? false : undefined });
     return { hit: true, crit, damage: total, ...(c ? this.hurtPc(c, total, crit) : this.hurtNpc(n!, total)) };
   }
   t_roll_dice(a: Args<"roll_dice">) {
@@ -227,11 +289,11 @@ export class Turn {
   }
 
   // ---- hit points --------------------------------------------------------
-  private cond(t: Character | Npc, k: string, on: boolean) {
+  cond(t: Character | Npc, k: string, on: boolean) {
     t.conditions = t.conditions.filter((x) => x !== k);
     if (on) t.conditions.push(k);
   }
-  private hurtPc(c: Character, amount: number, crit = false) {
+  hurtPc(c: Character, amount: number, crit = false) {
     let left = amount;
     const soak = Math.min(c.temp_hp, left); c.temp_hp -= soak; left -= soak;
     if (c.hp === 0 && left > 0) {
@@ -258,20 +320,20 @@ export class Turn {
     if (c.dead) this.note(`${c.name} has died.`, c.id);
     return out;
   }
-  private hurtNpc(n: Npc, amount: number) {
+  hurtNpc(n: Npc, amount: number) {
     n.hp = Math.max(0, n.hp - Math.max(0, amount));
     this.dirtyNpcs.add(n.id);
     if (n.hp > 0 || n.dead) return { npc_hp: `${n.hp}/${n.max_hp}`, defeated: n.dead };
     n.dead = true;
     const alive = this.s.characters.filter((c) => !c.dead), each = alive.length ? Math.floor(this.xpOf(n) / alive.length) : 0;
-    if (each) { for (const c of alive) c.xp += each; this.note(`${n.name} is defeated. ${alive.map((c) => c.name).join(" and ")} ${alive.length > 1 ? "each gain" : "gains"} ${each} XP.`); }
+    if (each) { for (const c of alive) c.xp += each; this.note(`${this.knownAs(n)} is defeated. ${alive.map((c) => c.name).join(" and ")} ${alive.length > 1 ? "each gain" : "gains"} ${each} XP.`); }
     return { npc_hp: `0/${n.max_hp}`, defeated: true, xp_already_awarded: each, ...(this.harvestOf(n).length ? { can_be_harvested: true } : {}) };
   }
   t_apply_damage(a: Args<"apply_damage">) {
     const { c, n } = this.target(a.target);
     const d = rollDice(a.dice, this.rng);
     const amount = Math.max(0, a.half ? Math.floor(d.total / 2) : d.total);
-    this.log({ label: `${a.reason}`, who: (c ?? n!).name, rolls: d.rolls, parts: [{ label: d.expr, value: d.total }], total: amount, note: `${a.type} damage${a.half ? ", halved" : ""}`, good: c ? false : undefined }, c?.id);
+    this.log({ label: `${a.reason}`, who: c ? c.name : this.knownAs(n!), rolls: d.rolls, parts: [{ label: d.expr, value: d.total }], total: amount, note: `${a.type} damage${a.half ? ", halved" : ""}`, good: c ? false : undefined }, c?.id);
     return { damage: amount, ...(c ? this.hurtPc(c, amount) : this.hurtNpc(n!, amount)) };
   }
   t_heal(a: Args<"heal">) {
@@ -342,7 +404,7 @@ export class Turn {
   }
 
   // ---- time, items, money ------------------------------------------------
-  private move(minutes: number) {
+  move(minutes: number) {
     const to = Math.min(LAST_MINUTE, this.s.scene.minute + minutes);
     const clamped = this.s.scene.minute + minutes > LAST_MINUTE;
     this.s.scene.minute = to;
@@ -363,7 +425,7 @@ export class Turn {
     }
     this.note(`${c.name} receives ${a.qty > 1 ? `${a.qty} × ` : ""}${e?.name ?? a.name}.`, c.id);
   }
-  private takeItem(it: Item, qty: number) {
+  takeItem(it: Item, qty: number) {
     it.qty -= qty;
     if (it.qty <= 0) { this.s.items = this.s.items.filter((x) => x.id !== it.id); this.dirtyItems.delete(it.id); this.deleted.add(it.id); }
     else this.dirtyItems.add(it.id);
@@ -392,6 +454,7 @@ export class Turn {
 
   // ---- world memory ------------------------------------------------------
   private artOf(n: Npc) { return this.s.art?.find((x) => x.id === n.art_id); }
+  crOf(n: Npc): number { return this.artOf(n)?.cr ?? CREATURES.find((x) => x.slug === n.srd)?.cr ?? MONSTERS.find((x) => x.index === n.srd)?.cr ?? 0.125; }
   private xpOf(n: Npc): number {
     const cr = this.artOf(n)?.cr ?? CREATURES.find((x) => x.slug === n.srd)?.cr;
     return cr != null ? xpForCr(cr) : MONSTERS.find((x) => x.index === n.srd)?.xp ?? 0;
@@ -404,7 +467,7 @@ export class Turn {
     if (n.conditions.includes("harvested")) throw new Error(`${n.name} has already been harvested.`);
     const parts = this.harvestOf(n);
     if (!parts.length) throw new Error(`${n.name} has nothing useful to take.`);
-    const r = this.t_roll_check({ character: c.name, skill: "survival", ability: undefined, dc: 10, advantage: "none", reason: `Taking parts from ${n.name}` });
+    const r = this.t_roll_check({ character: c.name, skill: "survival", ability: undefined, dc: 10, advantage: "none", reason: `Taking parts from ${this.knownAs(n)}` });
     // A poor job still gets the first, easiest part.
     const got = (r.success ? parts : parts.slice(0, 1)).map((p) => ({ ...p, qty: rollDice(p.dice, this.rng).total }));
     for (const g of got) {
@@ -495,6 +558,12 @@ export class Turn {
     if (a.kind === "feature") { const f = find(FEATURES, a.name) ?? find(FEATS, a.name); if (f) return { name: f.name, text: f.desc }; }
     throw new Error(`Nothing called "${a.name}" in the rules data.`);
   }
+}
+
+/** Ability modifiers and speed, from the creature's own or base stat block. */
+export function baseStats(n: Npc): Record<Ability, number> & { speed: number } {
+  const id = CREATURES.find((x) => x.slug === n.srd)?.base ?? n.srd, m = MONSTERS.find((x) => x.index === id);
+  return Object.assign(Object.fromEntries(ABILITIES.map((a) => [a, m ? mod(m[a]) : 0])) as Record<Ability, number>, { speed: Math.max(10, parseInt(m?.speed.walk ?? "30") || 30) });
 }
 
 /** What an NPC can do in a fight, from the art library, the bestiary or the rulebook. */

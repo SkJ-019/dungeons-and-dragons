@@ -8,7 +8,7 @@ import { EQUIPMENT } from "../engine/srd";
 import { LAST_MINUTE } from "../engine/turn";
 import type { Campaign, Character, Item, Scene, SceneMember } from "../engine/types";
 import { admin, type Db, HttpError, must } from "./db";
-import { everyoneReady, runTurn } from "./dm";
+import { everyoneReady, runFight, runTurn } from "./dm";
 
 const id = z.uuid();
 const DOWNTIME = ["rest", "work", "train", "craft"] as const;
@@ -24,6 +24,13 @@ export const Action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("say"), scene: id, body: z.string().trim().min(1, "Write something first.").max(4000) }),
   z.object({ type: z.literal("pass"), scene: id }),
   z.object({ type: z.literal("run"), scene: id }),
+  z.object({ type: z.literal("fight"), scene: id, do: z.discriminatedUnion("op", [
+    z.object({ op: z.literal("move"), x: z.number().int(), y: z.number().int() }),
+    z.object({ op: z.literal("attack"), weapon: z.string().max(80), target: z.string().max(80), bonus: z.boolean().optional() }),
+    z.object({ op: z.literal("cast"), spell: z.string().max(80), slot: z.number().int().min(0).max(9), target: z.string().max(80).optional(), x: z.number().int().optional(), y: z.number().int().optional() }),
+    z.object({ op: z.literal("do"), what: z.enum(["dash", "disengage", "dodge", "stand", "rage", "second wind", "action surge", "escape", "potion"]) }),
+    z.object({ op: z.literal("end") }), z.object({ op: z.literal("flee") }), z.object({ op: z.literal("skip") }),
+  ]) }),
   z.object({ type: z.literal("end_day"), campaign: id }),
   z.object({ type: z.literal("downtime"), campaign: id, activity: z.enum(DOWNTIME) }),
   z.object({ type: z.literal("catch_up"), campaign: id }),
@@ -64,6 +71,10 @@ const activeScene = async (db: Db, c: Character) => {
   const { data } = await db.from("scene_members").select("scene_id").eq("character_id", c.id).is("left_at", null).maybeSingle();
   return (data as { scene_id: string } | null)?.scene_id;
 };
+async function notFighting(db: Db, c: Character) {
+  const sid = await activeScene(db, c);
+  if (sid && (must(await db.from("scenes").select("combat").eq("id", sid).single()) as Scene).combat) throw new HttpError(409, "Finish the fight first.");
+}
 async function closeIfEmpty(db: Db, sid: string) {
   const left = must(await db.from("scene_members").select("id").eq("scene_id", sid).is("left_at", null));
   if (!left.length) must(await db.from("scenes").update({ status: "closed" }).eq("id", sid).select("id"));
@@ -109,6 +120,7 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
       const me = await myCharacter(db, user, c.id);
       if (item.character_id !== me.id) throw new HttpError(403, "That isn't yours.");
       const e = EQUIPMENT.find((x) => x.index === item.srd);
+      if (e?.ac && e.index !== "shield") { const sid = await activeScene(db, me); if (sid && (must(await db.from("scenes").select("combat").eq("id", sid).single()) as Scene).combat) throw new HttpError(400, "There's no time to change armor in a fight."); }
       if (a.equipped && e?.ac) {
         // One suit of armor and one shield at a time.
         const worn = must(await db.from("items").select("id,srd").eq("character_id", me.id).eq("equipped", true)) as { id: string; srd: string | null }[];
@@ -141,6 +153,7 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
       if (mine) return { ok: true };
       if (!scene.open_to_join || scene.status === "closed") throw new HttpError(403, "That scene isn't open.");
       if (me.day_done) throw new HttpError(400, "Your day is over.");
+      if (scene.combat) throw new HttpError(409, "There's a fight going on there. You can join when it's over.");
       if (await activeScene(db, me)) throw new HttpError(409, "Leave your current scene first.");
       if (scene.day !== campaign.day) throw new HttpError(409, "That scene is on another day.");
       if (scene.status === "gathering") {
@@ -161,6 +174,7 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
     case "leave_scene": {
       const { scene, campaign, me, mine } = await sceneFor(db, user, a.scene); unlocked(campaign);
       if (!mine) return { ok: true };
+      if (scene.combat && !me.dead) throw new HttpError(400, "You can't walk out of a fight. Get to the edge of the map and flee.");
       if (me.hp <= 0 && !me.dead) throw new HttpError(400, `${me.name} is down and can't leave.`);
       must(await db.from("messages").insert({ scene_id: scene.id, campaign_id: campaign.id, kind: "system", character_id: me.id, body: `${me.name} leaves the scene.` }).select("id"));
       must(await db.from("scene_members").update({ left_at: new Date(Date.now() + 1000).toISOString() }).eq("id", mine.id).select("id"));
@@ -172,13 +186,18 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
       if (!mine) throw new HttpError(403, "You're not in this scene.");
       if (scene.status !== "active") throw new HttpError(400, "This scene hasn't begun.");
       if (campaign.turn_scene === scene.id) unlocked(campaign);
+      if (scene.combat) {
+        if (a.type === "pass") throw new HttpError(400, "Use End turn during a fight.");
+        if (scene.combat.order[scene.combat.idx]?.id !== me.id) throw new HttpError(409, "It isn't your turn yet.");
+      }
       if (mine.ready) throw new HttpError(409, "You've already acted. Wait for the others.");
       // Flip ready first so a double click can't act twice.
       const won = must(await db.from("scene_members").update({ ready: true }).eq("id", mine.id).eq("ready", false).select("id"));
       if (!won.length) throw new HttpError(409, "You've already acted.");
       must(await db.from("messages").insert({ scene_id: scene.id, campaign_id: campaign.id, kind: a.type === "say" ? "player" : "pass", character_id: me.id, body: a.type === "say" ? a.body : "" }).select("id"));
       must(await db.from("characters").update({ last_seen_at: new Date().toISOString() }).eq("id", me.id).select("id"));
-      if (await everyoneReady(db, scene.id)) await runTurn(db, scene.id, campaign.id, "reply");
+      if (scene.combat) await runTurn(db, scene.id, campaign.id, "improvise");
+      else if (await everyoneReady(db, scene.id)) await runTurn(db, scene.id, campaign.id, "reply");
       return { ok: true };
     }
     case "run": {
@@ -188,6 +207,7 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
       if (scene.status !== "active") throw new HttpError(400, "This scene hasn't begun.");
       const { count } = await db.from("messages").select("id", { count: "exact", head: true }).eq("scene_id", scene.id).eq("kind", "dm");
       if (!count) { await runTurn(db, scene.id, campaign.id, "opening"); return { ok: true }; }
+      if (scene.combat) { if (!mine.ready) throw new HttpError(400, "Take your turn with the buttons."); await runTurn(db, scene.id, campaign.id, "improvise"); return { ok: true }; }
       if (!(await everyoneReady(db, scene.id))) {
         if (!mine.ready) throw new HttpError(400, "Act or hold back first.");
         const since = Date.parse(scene.last_dm_at ?? scene.created_at);
@@ -198,10 +218,19 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
       await runTurn(db, scene.id, campaign.id, "reply");
       return { ok: true };
     }
+    case "fight": {
+      const { scene, campaign, me, mine } = await sceneFor(db, user, a.scene);
+      if (!mine) throw new HttpError(403, "You're not in this scene.");
+      if (!scene.combat) throw new HttpError(409, "The fight is already over.");
+      unlocked(campaign);
+      await runFight(db, scene.id, campaign.id, me.id, a.do);
+      return { ok: true };
+    }
     case "end_day": {
       const c = await campaignFor(db, user, a.campaign); unlocked(c);
       const me = await myCharacter(db, user, c.id); alive(me);
       if (me.day_done) throw new HttpError(400, "Your day is already over.");
+      await notFighting(db, me);
       if (me.hp <= 0) throw new HttpError(400, `${me.name} is down. Sort that out first.`);
       return { advanced: await finishDay(db, me, null) };
     }
@@ -233,6 +262,9 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
       if (!me.day_done || !me.day_done_at) throw new HttpError(400, "Finish your own day first.");
       const ready = Date.parse(me.day_done_at) + c.catch_up_days * 86_400_000;
       if (Date.now() < ready) throw new HttpError(400, `You can move on after ${c.catch_up_days} days of waiting.`);
+      const late = must(await db.from("characters").select("*").eq("campaign_id", c.id).eq("day_done", false).eq("dead", false)) as Character[];
+      // A fight can't hold the other player hostage: it breaks off.
+      for (const o of late) { const sid = await activeScene(db, o); if (sid) must(await db.from("scenes").update({ combat: null }).eq("id", sid).select("id")); }
       must(await db.from("characters").update({ day_done: true, day_done_at: new Date().toISOString(), downtime: "rest", minute: LAST_MINUTE }).eq("campaign_id", c.id).eq("day_done", false).eq("dead", false).select("id"));
       return { advanced: must(await db.rpc("try_advance_day", { p_campaign: c.id })) };
     }
@@ -244,6 +276,7 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
     case "level_up": {
       const c = await campaignFor(db, user, a.campaign); unlocked(c);
       const me = await myCharacter(db, user, c.id); alive(me);
+      await notFighting(db, me);
       let result;
       try { result = applyLevel(me, a.picks, cryptoRng); } catch (e) { throw new HttpError(400, (e as { issues?: unknown }).issues ? "Some choices are incomplete." : (e as Error).message); }
       const { hpGain, ...fields } = result;

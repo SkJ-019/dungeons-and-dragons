@@ -46,7 +46,8 @@ export async function runDm(o: { turn: Turn; system: string; context: string; hi
 
     if (!rolled && r.text) {
       // Narration with only bookkeeping: done, unless a call failed and needs correcting.
-      if (!text) text = r.text;
+      // Some models end with a stray divider line.
+      if (!text) text = r.text.replace(/^\s*(\*{3,}|-{3,})\s*$/gm, "").trim();
       if (!failed || final) return text;
     } else if (!r.calls.length) {
       throw new ModelError("The DM sent an empty reply.", false);
