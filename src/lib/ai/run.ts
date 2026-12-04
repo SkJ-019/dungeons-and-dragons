@@ -7,6 +7,21 @@ const MAX_ROUNDS = 6;
 
 type Generate = (models: string[], req: Request, onAttempt: (a: Attempt) => void) => Promise<Reply>;
 
+const WHISPER = /\b(whisper(s|ed|ing)?|under (my|his|her|their) breath|mutter(s|ed|ing)?|quietly (to|tell|say|ask)|lean(s|ed)? in (close )?(and|to)|so (only|that only) \w+ (can )?hear|without (the others|anyone|them) hearing|mouth(s|ed)? (the words|to))\b/i;
+const THOUGHT = /\b(i (thought|think|wonder(ed)?|realize[d]?)|thinking to (myself|himself|herself|themselves)|(my|his|her|their) (inner )?thoughts?|to (myself|himself|herself|themselves))\b/i;
+/** Tells the DM, every time, that some of what a player wrote can't be heard by anyone else. */
+export function privateNote(body: string): string {
+  const w = WHISPER.test(body), t = THOUGHT.test(body);
+  if (!w && !t) return "";
+  return `\n(Private: this message contains ${w && t ? "a whisper and an unspoken thought" : w ? "a whisper" : "an unspoken thought"}. ${t ? "Thoughts are known only to the thinker. " : ""}${w ? "A whisper is heard only by the person it's meant for; an NPC nearby could only catch it with a Wisdom (Perception) check against the speaker's Dexterity (Stealth), so don't have NPCs react to it unless you roll for it." : ""})`;
+}
+
+/** Removes things a narrator shouldn't say: dividers, rules notes, and requests for players to roll (they can't; the DM rolls). */
+export function clean(text: string): string {
+  const out = text.split(/\n{2,}/).filter((p) => !/^\W*(note|ooc|dm note|gm note|rules?)\b|\bplease roll\b|\b(roll|make) (a|an) [\w ()]{0,40}\b(check|save|saving throw)\b(?! to\b)|\bwith disadvantage\b.*\bchain mail\b|^\s*(\*{3,}|-{3,})\s*$/i.test(p.trim()));
+  return out.join("\n\n").trim() || text.trim();
+}
+
 /** Turns the scene's messages into a transcript the model can read. */
 export function transcript(messages: Pick<Message, "kind" | "body" | "data" | "character_id">[], names: Record<string, string>): Entry[] {
   const out: Entry[] = [];
@@ -17,7 +32,7 @@ export function transcript(messages: Pick<Message, "kind" | "body" | "data" | "c
   for (const m of messages) {
     const who = m.character_id ? names[m.character_id] ?? "Someone" : "";
     if (m.kind === "dm") { const last = out.at(-1); if (last?.role === "model") last.text += `\n\n${m.body}`; else out.push({ role: "model", text: m.body, calls: [] }); }
-    else if (m.kind === "player") user(`[${who}] ${m.body}`);
+    else if (m.kind === "player") user(`[${who}] ${m.body}${privateNote(m.body)}`);
     else if (m.kind === "pass") user(`[${who} holds back this turn.]`);
     else if (m.kind === "system") { if (m.body) user(`(${m.body})`); }
     else { const d = m.data as RollData; user(`(Roll: ${d.who}, ${d.label}: ${d.total}${d.outcome ? `, ${d.outcome}` : ""})`); }
@@ -46,8 +61,7 @@ export async function runDm(o: { turn: Turn; system: string; context: string; hi
 
     if (!rolled && r.text) {
       // Narration with only bookkeeping: done, unless a call failed and needs correcting.
-      // Some models end with a stray divider line.
-      if (!text) text = r.text.replace(/^\s*(\*{3,}|-{3,})\s*$/gm, "").trim();
+      if (!text) text = clean(r.text);
       if (!failed || final) return text;
     } else if (!r.calls.length) {
       throw new ModelError("The DM sent an empty reply.", false);

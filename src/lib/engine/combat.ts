@@ -4,11 +4,10 @@ import { type Adv, combineAdv, rollD20, rollDice } from "./dice";
 import { type Budget, canSee, canStop, type Combat, type Combatant, coverBonus, current, feet, inArea, isEdge, key, makeMap, nearestFree, pathTo, type Pos, reachable, type Setting, standing, type Tactic } from "./grid";
 import { type Ability, EQUIPMENT, find, SPELLS } from "./srd";
 import { actionsOf, baseStats, type Turn } from "./turn";
+import { fairLimit } from "./world";
 import type { Character, Npc } from "./types";
 
-// Total enemy CR each character can be asked to face, from simulated fights. Anyone alone gets a smaller share.
-const SHARE = [0, 0.45, 0.8, 1.3, 1.9, 2.6, 3.2, 3.9, 4.6, 5.4, 6.2];
-export const fairLimit = (levels: number[]) => levels.reduce((s, l) => s + (SHARE[l] ?? SHARE[10]), 0) * (levels.length === 1 ? 0.8 : 1);
+export { fairLimit } from "./world";
 const OUT = ["paralyzed", "stunned", "unconscious", "petrified", "incapacitated"];
 const EASY = ["blinded", "paralyzed", "petrified", "restrained", "stunned", "unconscious"];
 const PHYSICAL = ["bludgeoning", "piercing", "slashing"];

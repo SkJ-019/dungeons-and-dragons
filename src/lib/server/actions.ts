@@ -13,7 +13,7 @@ import { everyoneReady, runFight, runTurn } from "./dm";
 const id = z.uuid();
 const DOWNTIME = ["rest", "work", "train", "craft"] as const;
 export const Action = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("create_campaign"), name: z.string().trim().min(1, "Name the campaign.").max(60), premise: z.string().trim().max(1500).default("") }),
+  z.object({ type: z.literal("create_campaign"), name: z.string().trim().min(1, "Name the campaign.").max(60), premise: z.string().trim().max(1500).default(""), pace: z.enum(["calm", "balanced", "adventurous"]).default("balanced") }),
   z.object({ type: z.literal("join_campaign"), code: z.string().trim().min(4, "Enter a campaign code.").max(20) }),
   z.object({ type: z.literal("create_character"), campaign: id, input: CharacterInput }),
   z.object({ type: z.literal("equip"), item: id, equipped: z.boolean() }),
@@ -38,7 +38,7 @@ export const Action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("seen"), campaign: id }),
   z.object({ type: z.literal("level_up"), campaign: id, picks: LevelInput }),
   z.object({ type: z.literal("retire"), campaign: id }),
-  z.object({ type: z.literal("edit_campaign"), campaign: id, name: z.string().trim().min(1, "Name the campaign.").max(60), premise: z.string().trim().max(1500) }),
+  z.object({ type: z.literal("edit_campaign"), campaign: id, name: z.string().trim().min(1, "Name the campaign.").max(60), premise: z.string().trim().max(1500), pace: z.enum(["calm", "balanced", "adventurous"]).default("balanced") }),
   z.object({ type: z.literal("delete_campaign"), campaign: id, confirm: z.string() }),
 ]);
 export type Action = z.infer<typeof Action>;
@@ -89,7 +89,7 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
   switch (a.type) {
     case "create_campaign": {
       const join_code = randomBytes(5).toString("hex");
-      const c = must(await db.from("campaigns").insert({ name: a.name, premise: a.premise, join_code, created_by: user }).select().single()) as Campaign;
+      const c = must(await db.from("campaigns").insert({ name: a.name, premise: a.premise, pace: a.pace, join_code, created_by: user }).select().single()) as Campaign;
       must(await db.from("campaign_members").insert({ campaign_id: c.id, user_id: user }).select());
       return { id: c.id };
     }
@@ -299,7 +299,7 @@ export async function handle(user: string, a: Action): Promise<Record<string, un
     case "edit_campaign": {
       const c = await campaignFor(db, user, a.campaign);
       if (c.created_by !== user) throw new HttpError(403, "Only the person who started the campaign can edit it.");
-      must(await db.from("campaigns").update({ name: a.name, premise: a.premise }).eq("id", c.id).select("id"));
+      must(await db.from("campaigns").update({ name: a.name, premise: a.premise, pace: a.pace }).eq("id", c.id).select("id"));
       return { ok: true };
     }
     case "delete_campaign": {

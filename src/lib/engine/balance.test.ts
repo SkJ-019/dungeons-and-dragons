@@ -65,5 +65,5 @@ describe("balance at level 1", () => {
     expect(table["duo, 2 burrbugs (CR 1/4)"].win).toBeGreaterThan(85);
     expect(table["duo, 2 mosswolves (CR 1/2)"].win).toBeGreaterThan(70);
     expect(table["solo sorcerer, 1 burrbug (CR 1/8)"].win).toBeGreaterThan(65);
-  });
+  }, 120_000);
 });

@@ -22,7 +22,7 @@ export interface Item {
 export interface Npc {
   id: string; name: string; description: string; secret: string; attitude: string; location: string;
   srd: string | null; ac: number; hp: number; max_hp: number; conditions: string[]; dead: boolean;
-  art_id?: string | null;
+  art_id?: string | null; knows?: string;
 }
 /** One entry in the shared art library. Never sent to players. */
 export interface Art {
@@ -51,5 +51,5 @@ export interface Fact { kind: string; name: string; body: string; witnesses: str
 export interface JournalEntry { character_id: string; user_id: string; kind: "person" | "place" | "quest" | "note"; name: string; body: string; day: number }
 export interface Campaign {
   id: string; name: string; join_code: string; premise: string; day: number; catch_up_days: number;
-  created_by: string; turn_lock: string | null; turn_locked_at: string | null; turn_scene: string | null;
+  created_by: string; pace?: "calm" | "balanced" | "adventurous"; turn_lock: string | null; turn_locked_at: string | null; turn_scene: string | null;
 }

@@ -3,7 +3,7 @@ import { buildCharacter } from "../engine/character";
 import { Turn } from "../engine/turn";
 import type { Character } from "../engine/types";
 import { chain, generate, resetCooldowns, type Reply, type Request } from "./models";
-import { fileForDm, runDm, TOOL_DEFS, transcript } from "./run";
+import { clean, fileForDm, runDm, TOOL_DEFS, transcript } from "./run";
 
 function turn(dice: number[] = []) {
   const b = buildCharacter({ name: "Ren", species: "dwarf", class: "barbarian", background: "soldier", scores: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 }, boosts: { str: 2, con: 1 }, skills: ["perception", "survival"], classKit: 0, bgKit: 0 });
@@ -33,6 +33,12 @@ describe("runDm", () => {
   it("keeps the first narration while fixing failed bookkeeping", async () => {
     const t = turn(), s = script(reply("Ren pays.", [["change_money", { character: "Ren", cp: -999999, reason: "x" }]]), reply("done"));
     expect(await run(t, s)).toBe("Ren pays.");
+  });
+  it("cuts rules notes and requests to roll, and keeps the story", () => {
+    const text = "Three people sit around a fire. They haven't seen you.\n\nPlease roll a Dexterity (Stealth) check for Minrei and Ozias if you wish to slip past them unnoticed.\n\n*Note: Since Minrei and Ozias are wearing Chain Mail, these checks will be made with Disadvantage.*";
+    expect(clean(text)).toBe("Three people sit around a fire. They haven't seen you.");
+    expect(clean("\"Roll a die,\" she says. \"Make a wish.\"")).toContain("Roll a die");
+    expect(clean("Note: everything")).toBe("Note: everything");
   });
   it("drops stray divider lines", async () => {
     expect(await run(turn(), script(reply("It ends.\n\n***")))).toBe("It ends.");

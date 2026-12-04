@@ -4,8 +4,17 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { act, supabase } from "@/lib/client/supabase";
 import { emailFor } from "@/lib/names";
+import { type Pace, PACES } from "@/lib/engine/pacing";
 
-type Camp = { id: string; name: string; day: number; premise: string; created_by: string };
+function PacePick({ value }: { value: Pace }) {
+  return (
+    <fieldset className="stack pace"><legend>How eventful should it be?</legend>
+      {PACES.map((p) => <label key={p.value} className="row"><input type="radio" name="pace" value={p.value} defaultChecked={p.value === value} /><span><strong>{p.label}.</strong> {p.hint}</span></label>)}
+    </fieldset>
+  );
+}
+
+type Camp = { id: string; name: string; day: number; premise: string; pace: Pace; created_by: string };
 
 export function Home() {
   const [user, setUser] = useState<string | null | undefined>();
@@ -71,7 +80,7 @@ function Campaigns({ me }: { me: string }) {
   const router = useRouter();
   const [camps, setCamps] = useState<Camp[]>(), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
-    const { data, error } = await supabase().from("campaigns").select("id,name,day,premise,created_by").order("created_at");
+    const { data, error } = await supabase().from("campaigns").select("id,name,day,premise,pace,created_by").order("created_at");
     if (error) setErr(`Couldn't load your campaigns: ${error.message}`); else setCamps(data);
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -88,7 +97,7 @@ function Campaigns({ me }: { me: string }) {
       {err && <p className="err" role="alert">{err}</p>}
       {camps && camps.length > 0 && (
         <nav className="camps" aria-label="Your campaigns">
-          {camps.map((c) => <div key={c.id}><Link href={`/c/${c.id}`}><strong>{c.name}</strong><span>Day {c.day}</span></Link>{c.created_by === me && <Manage key={c.name + c.premise} c={c} onDone={load} />}</div>)}
+          {camps.map((c) => <div key={c.id}><Link href={`/c/${c.id}`}><strong>{c.name}</strong><span>Day {c.day}</span></Link>{c.created_by === me && <Manage key={c.name + c.premise + c.pace} c={c} onDone={load} />}</div>)}
         </nav>
       )}
       <div className="split">
@@ -96,6 +105,7 @@ function Campaigns({ me }: { me: string }) {
           <h2>Start a campaign</h2>
           <label className="field"><span>Name</span><input className="input" name="name" required maxLength={60} /></label>
           <label className="field"><span>What do you want from it?</span><textarea className="input" name="premise" maxLength={1500} placeholder="How you arrive, the mood you like, anything to leave out" /></label>
+          <PacePick value="adventurous" />
           <button className="btn" disabled={busy}>Start campaign</button>
         </form>
         <form className="stack" onSubmit={go("join_campaign")}>
@@ -122,6 +132,7 @@ function Manage({ c, onDone }: { c: Camp; onDone: () => Promise<void> }) {
         <form className="stack" onSubmit={go("edit_campaign")}>
           <label className="field"><span>Name</span><input className="input" name="name" defaultValue={c.name} required maxLength={60} /></label>
           <label className="field"><span>What do you want from it?</span><textarea className="input" name="premise" defaultValue={c.premise} maxLength={1500} /></label>
+          <PacePick value={c.pace ?? "balanced"} />
           <button className="btn" disabled={busy}>Save changes</button>
         </form>
         <form className="stack" onSubmit={go("delete_campaign")}>

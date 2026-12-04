@@ -33,7 +33,7 @@ export function toolSchema(schema: z.ZodType): Json {
 async function post(url: string, headers: Record<string, string>, body: unknown, signal?: AbortSignal): Promise<Json> {
   let r: Response;
   try {
-    r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(25_000)]) : AbortSignal.timeout(25_000) });
+    r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(18_000)]) : AbortSignal.timeout(18_000) });
   } catch (e) { throw new ModelError(`Couldn't reach the model: ${(e as Error).message}`, true); }
   const text = await r.text();
   if (!r.ok) {

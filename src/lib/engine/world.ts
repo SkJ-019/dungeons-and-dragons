@@ -8,6 +8,10 @@ export const ART_HARVEST = bestiary.art as Record<string, Harvest[]>;
 export const CAST = cast as { name: string; role: string; manner: string; wants: string }[];
 
 const XP: Record<string, number> = { "0": 10, "0.125": 25, "0.25": 50, "0.5": 100, "1": 200, "2": 450, "3": 700, "4": 1100, "5": 1800 };
+// Total enemy CR each character can be asked to face, from simulated fights. Anyone alone gets a smaller share.
+const SHARE = [0, 0.45, 0.8, 1.3, 1.9, 2.6, 3.2, 3.9, 4.6, 5.4, 6.2];
+export const fairLimit = (levels: number[]) => levels.reduce((s, l) => s + (SHARE[l] ?? SHARE[10]), 0) * (levels.length === 1 ? 0.8 : 1);
+
 export const xpForCr = (cr: number) => XP[String(cr)] ?? (cr > 5 ? Math.round(1800 * (cr / 5) ** 1.6) : 0);
 
 /** A few unused townsfolk for the DM to draw on. The same scene and day always offers the same people. */

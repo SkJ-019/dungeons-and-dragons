@@ -3,6 +3,8 @@ import { type Attempt, chain, generate, ModelError } from "../ai/models";
 import { DM_RULES, stateBlock, SUMMARY_RULES } from "../ai/prompt";
 import { fileForDm, runDm, transcript } from "../ai/run";
 import { Fight, type Op } from "../engine/combat";
+import { cryptoRng } from "../engine/dice";
+import { calmTurns, type Pace, rollComplication } from "../engine/pacing";
 import { type GameState, Turn } from "../engine/turn";
 import type { Art, Campaign, Character, Item, Message, Met, Npc, Scene } from "../engine/types";
 import { type Db, HttpError, must } from "./db";
@@ -107,8 +109,10 @@ export async function runTurn(db: Db, sceneId: string, campaignId: string, cue: 
     const context = stateBlock({ state, facts, others: all.filter((c) => !ids.has(c.id) && !c.retired), summaries });
     const history = transcript(messages, Object.fromEntries(all.map((c) => [c.id, c.name])));
     const started = Date.now(), fighting = !!state.scene.combat;
+    const said = messages.slice(-6).filter((m) => m.kind === "player").map((m) => m.body).join(" ");
+    const trouble = cue === "reply" ? rollComplication({ pace: (state.campaign.pace ?? "balanced") as Pace, levels: state.characters.filter((c) => !c.dead).map((c) => c.level), place: `${state.scene.location} ${state.scene.title}`, playerText: said, calm: calmTurns(messages), fighting, rng: cryptoRng }) : null;
     const narration = await runDm({
-      turn, system: DM_RULES, models: chain(), cue: CUES[cue], onAttempt: (a) => usage.push(a), signal: AbortSignal.timeout(TURN_MS),
+      turn, system: DM_RULES, models: chain(), cue: CUES[cue] + (trouble ? `\n(COMPLICATION, rolled by the game: ${trouble.text} Weave it in now; it happens whatever the characters were planning, and they get to respond to it.)` : ""), onAttempt: (a) => usage.push(a), signal: AbortSignal.timeout(TURN_MS),
       context, history: structuredClone(history),
     });
     turn.messages.push({ kind: "dm", body: narration });

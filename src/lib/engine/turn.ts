@@ -46,7 +46,7 @@ export const TOOLS = {
   change_money: { now: false, desc: "Add or spend money in copper pieces (1 gp = 100 cp). Negative spends.", schema: z.object({ character: pc, cp: z.number().int(), reason: text(120) }) },
   award_xp: { now: false, desc: "Award experience to one character.", schema: z.object({ character: pc, amount: z.number().int().min(1).max(5000), reason: text(120) }) },
   grant_inspiration: { now: false, desc: "Grant Heroic Inspiration.", schema: z.object({ character: pc }) },
-  save_npc: { now: false, desc: "Create or update an NPC so they stay consistent. Set srd to a COMMON CREATURES slug or a rulebook creature for its stats.", schema: z.object({ name: text(60), description: z.string().max(600).optional(), secret: z.string().max(600).optional(), attitude: z.string().max(300).optional(), location: z.string().max(120).optional(), srd: z.string().optional(), art: z.string().optional().describe("Slug from the ART LIBRARY, to give them a face"), ac: z.number().int().min(1).max(30).optional(), max_hp: z.number().int().min(1).max(1000).optional() }) },
+  save_npc: { now: false, desc: "Create or update an NPC so they stay consistent. Set srd to a COMMON CREATURES slug or a rulebook creature for its stats.", schema: z.object({ name: text(60), description: z.string().max(600).optional(), secret: z.string().max(600).optional(), attitude: z.string().max(300).optional(), knows: z.string().max(400).optional().describe("Everything this NPC actually knows about the player characters: names they heard, what they saw. Replace the whole text when it changes."), location: z.string().max(120).optional(), srd: z.string().optional(), art: z.string().optional().describe("Slug from the ART LIBRARY, to give them a face"), ac: z.number().int().min(1).max(30).optional(), max_hp: z.number().int().min(1).max(1000).optional() }) },
   show_npc: { now: false, desc: "Show an NPC's picture the first time the characters see them. Use shown_as when they don't know the name yet, like 'the hooded rider'.", schema: z.object({ name: text(60), shown_as: z.string().trim().max(60).optional() }) },
   record_fact: { now: false, desc: "Record something true about the world that must stay consistent: an event, place, faction, deal, promise or secret.", schema: z.object({ kind: z.enum(["event", "place", "faction", "promise", "secret", "lore"]), name: text(80), body: text(800) }) },
   write_journal: { now: false, desc: "Add or update what a player character knows: a person, place, quest or note. Only what they have perceived.", schema: z.object({ character: pc, kind: z.enum(["person", "place", "quest", "note"]), name: text(80), body: text(600) }) },
@@ -504,7 +504,7 @@ export class Turn {
       if (a.ac) n.ac = a.ac;
       if (a.max_hp) { n.max_hp = a.max_hp; n.hp = Math.min(n.hp, a.max_hp); }
     }
-    for (const k of ["description", "secret", "attitude", "location"] as const) if (a[k] !== undefined) n[k] = a[k]!;
+    for (const k of ["description", "secret", "attitude", "location", "knows"] as const) if (a[k] !== undefined) n[k] = a[k]!;
     this.dirtyNpcs.add(n.id);
     return { saved: n.name, ac: n.ac, hp: `${n.hp}/${n.max_hp}`, ...(art?.look ? { who: art.look, secret: art.lore } : {}), ...(art?.actions.length ? { actions: art.actions } : beast ? { actions: beast.actions } : m ? { actions: m.actions } : {}) };
   }
